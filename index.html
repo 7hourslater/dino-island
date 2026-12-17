@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dino Island: Update 3</title>
+<meta name="claude:search" content="A 2D top-down dinosaur survival game. Move a dinosaur, eat eggs and berry bushes for XP, evolve through four tiers and unlock dash, tail whip and roar abilities to beat rival dinos. Animated legs, tails and jaws, drifting clouds and swaying plants.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+:root{--bg:#f4f7ef;--fg:#1d2a17;--ac:#d9731f;--mut:#6d7a62;--card:rgba(255,255,255,.88)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10170d;--fg:#e8f0dc;--ac:#f0a04b;--mut:#98a68b;--card:rgba(16,23,13,.86)}}
+:root[data-theme="dark"]{--bg:#10170d;--fg:#e8f0dc;--ac:#f0a04b;--mut:#98a68b;--card:rgba(16,23,13,.86)}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:"Trebuchet MS",Verdana,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top,0px));width:260px;padding:10px;background:var(--card);border-radius:10px;font-size:13px}
+#tn{font-size:16px}
+.bar{height:8px;background:rgba(128,128,128,.25);border-radius:4px;margin:6px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac)}
+.bar.hp i{background:#4f9d3a}
+.ab{display:flex;justify-content:space-between;padding:3px 0;color:var(--mut)}
+.ab.rdy{color:var(--fg)}
+.ab.cd{color:var(--ac)}#dz{color:var(--ac);font-size:13px;min-height:1em}
+[hidden]{display:none!important}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,20,10,.62);z-index:5;padding:12px;overflow:auto}
+.pn{background:var(--card);backdrop-filter:blur(6px);border-radius:14px;padding:18px;max-width:640px;width:100%;text-align:center}
+.pn h1{margin:0 0 4px;font-size:30px}.pn h2{margin:0 0 10px;font-size:20px}
+#nm{font:inherit;padding:8px 10px;border-radius:8px;border:2px solid var(--mut);background:var(--bg);color:var(--fg);width:min(260px,100%);margin:8px 0 12px;box-sizing:border-box}
+.cs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.dc{flex:1 1 170px;max-width:200px;display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:10px;border-radius:10px;border:2px solid var(--mut);background:var(--bg);color:var(--fg);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.dc.on{border-color:var(--ac)}
+.dc i{width:30px;height:18px;border-radius:9px;border:3px solid;margin-bottom:4px}
+.dc em{color:var(--ac);font-style:normal}
+#pl,#ph,#pj,#po,#qy,#qn{padding:10px 20px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;font-size:16px;cursor:pointer}#jc,#rc,#au,#ap,#fe,#fc,#fn,#ei,#ec{font:inherit;padding:8px 10px;border-radius:8px;border:2px solid var(--mut);background:var(--bg);color:var(--fg);width:90px;text-transform:uppercase;box-sizing:border-box}.mm{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px;align-items:center}#ms{margin-top:8px;font-size:13px;color:var(--ac);min-height:1em}
+#menu .pn{max-width:720px}.tabs{display:flex;gap:6px;justify-content:center;margin:8px 0 12px}.tab{padding:7px 16px;border:2px solid var(--mut);border-radius:20px;background:transparent;color:var(--fg);font:inherit;cursor:pointer}.tab.on{background:var(--ac);border-color:var(--ac);color:#fff}.sub{font-size:13px;color:var(--mut);margin-bottom:6px}
+.lbt{width:100%;border-collapse:collapse;font-size:14px;text-align:left}.lbt td,.lbt th{padding:4px 8px;border-bottom:1px solid rgba(128,128,128,.25)}.lbt tr.me td{color:var(--ac);font-weight:bold}#lbl{max-height:46vh;overflow:auto;margin:6px 0}#lbm,#shm{font-size:13px;color:var(--ac);margin:4px 0}
+.dc .bt{margin-top:6px;align-self:stretch;padding:7px;border:0;border-radius:6px;background:var(--ac);color:#fff;font:inherit;cursor:pointer;text-align:center}.dc .bt:disabled{background:var(--mut);cursor:default}.st{color:var(--ac)}#rc{width:230px}#rc,#au,#ap,#fe,#fc,#fn,#ei,#ec{text-transform:none}#au,#ap,#fe,#fn,#ei{width:200px}#fc,#ec{width:100px}
+#lb{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:190px;padding:8px 10px;background:var(--card);border-radius:10px;font-size:12px}
+.lr{display:flex;justify-content:space-between;padding:1px 0;color:var(--mut)}.lr.me{color:var(--ac);font-weight:bold}
+#mb{position:fixed;right:132px;top:calc(10px + env(safe-area-inset-top,0px));padding:8px 12px;border:0;border-radius:8px;background:var(--mut);color:#fff;font:inherit;cursor:pointer}@media (max-width:700px){#mb{right:104px;padding:5px 8px;font-size:12px}}
+#mm{position:fixed;left:10px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:130px;height:130px;border-radius:50%;border:2px solid var(--ac);background:rgba(0,0,0,.35);pointer-events:none;z-index:1}
+body.tch #mm{left:auto;right:206px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:96px;height:96px}
+#ag{position:fixed;right:232px;top:calc(10px + env(safe-area-inset-top,0px));padding:8px 12px;border:0;border-radius:8px;background:var(--mut);color:#fff;font:inherit;cursor:pointer}body.tch #ag{display:none}
+.tb.auto{grid-column:1/4;border-radius:28px;height:40px;font-size:13px}
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}canvas{touch-action:none}#log{z-index:3}
+#jz,#tc,#jb{display:none}
+#jz{position:fixed;left:0;bottom:0;width:50%;height:60%;touch-action:none;z-index:2}
+#jz::after{content:'Drag to move';position:absolute;left:24px;bottom:30px;color:var(--mut);font-size:12px;opacity:.7}
+#jb{position:fixed;width:100px;height:100px;border-radius:50%;border:2px solid var(--ac);background:rgba(128,128,128,.2);pointer-events:none;z-index:3}
+#jk{position:absolute;left:28px;top:28px;width:44px;height:44px;border-radius:50%;background:var(--ac);opacity:.85}
+#tc{position:fixed;right:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));grid-template-columns:repeat(3,56px);gap:8px;touch-action:none;user-select:none;-webkit-user-select:none;z-index:3}
+.tb{height:56px;border-radius:50%;background:var(--card);border:2px solid var(--ac);color:var(--fg);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;touch-action:none}
+.tb.big{grid-column:2/4;border-radius:28px;font-size:16px;background:var(--ac);color:#fff}
+.tb.lk{opacity:.35}.tb.pr{background:var(--ac);color:#fff;transform:scale(.94)}
+body.tch #jz{display:block}body.tch #tc{display:grid}body.tch #help,body.tch #abs{display:none}
+body.tch #lb{top:calc(52px + env(safe-area-inset-top,0px));bottom:auto;width:130px;font-size:10px;padding:5px 7px}
+@media (max-width:700px){#hud{width:165px;font-size:11px;padding:6px}#tn{font-size:12px}#lg{padding:5px 8px;font-size:12px}}
+#lg{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top,0px));padding:8px 12px;border:0;border-radius:8px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}
+#log{position:fixed;right:10px;top:calc(54px + env(safe-area-inset-top,0px));width:min(340px,calc(100vw - 20px));max-height:70vh;overflow:auto;padding:12px 14px;background:var(--card);border-radius:10px;font-size:13px;line-height:1.5}
+#log h3{margin:8px 0 2px;font-size:14px}#log ul{margin:0;padding-left:18px}
+#ts{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:8px 14px;background:var(--card);border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s}
+#ts.on{opacity:1}
+#help{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--mut);max-width:60vw}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script></head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><b id="tn"></b><div class="bar"><i id="xb"></i></div><div class="bar hp"><i id="hb"></i></div>
+<div id="bm"></div><div id="dz"></div><div id="abs"></div></div>
+<button id="lg">Update 3 log</button><button id="mb">Menu (M)</button><button id="ag">Auto: off (G)</button>
+<div id="log" hidden>
+<b>Update 30: Server Check and Clearer Errors</b><ul><li>The Account tab now checks the server and says plainly whether it is connected, or that the site was deployed without its functions folder.</li><li>Account and leaderboard errors now explain the problem (for example error 404 means the server part is not deployed) instead of a vague message.</li><li>New page /api/health on your site shows whether the functions, storage, email and Stripe settings are working, using yes or no only.</li></ul><b>Update 29: Smoother Auto Grind</b><ul><li>Fixed the auto grind shaking and zigzagging. It now commits to a goal for about 0.4 seconds instead of changing its mind every frame, so it no longer flips between two targets.</li><li>It stops cleanly when it reaches food or is in biting range, with a small buffer so it does not start and stop at the edge. Turning to face a target now needs a clear difference, so it no longer flickers left and right.</li><li>Movement is smoothed, escape routes keep a steady direction, and if it gets stuck on a tree or rock it picks a new direction after a moment.</li></ul><b>Update 28: Forgot Password and Email Linking</b><ul><li>Signed-in players can link an email to their account in the Account tab. A 6-digit code is emailed to confirm it, and each email can only belong to one account.</li><li>On the sign-in screen, Forgot password? asks for the linked email, sends a 6-digit code (valid 15 minutes) and lets the player choose a new password. They are signed in straight away and keep their purchases and progress.</li><li>Safety: the same reply is given whether or not an email has an account, a code locks after 5 wrong tries, each code works once, and at most 3 emails per address are sent each hour.</li></ul><b>Update 27: Account Required to Buy</b><ul><li>Players without an account cannot buy anything. In the Shop every Buy button becomes Create an account to buy and takes them to the Account tab, and the Shop shows a short note explaining why.</li><li>Safety net: if a guest somehow pays anyway (for example by opening a payment link directly), the payment is held on the server and the items unlock the moment they create an account, so nobody loses money.</li></ul><b>Update 26: Accounts and Devices</b><ul><li>New Account tab: create an account with a username and password, or sign in. Your purchases, upgrades and leaderboard score follow you to any device, and survive clearing your browser.</li><li>Creating an account keeps everything you already bought on this device. Signing in on a new device loads your account's progress there.</li><li>The Account tab lists the devices that signed in (for example Chrome on Windows, Safari on iOS) with the date they were last used.</li><li>Signing out on a shared device switches it to a fresh guest so the next person cannot use your purchases. Too many wrong passwords locks the account for 15 minutes.</li></ul><b>Update 25: Automatic Purchase Delivery</b><ul><li>Every Buy button now tags the payment with your private account code. Stripe tells the game server directly when the payment goes through, so the purchase is added to your account even if you close the payment tab.</li><li>After you tap Buy, the game checks every few seconds for 5 minutes. When the purchase arrives, the shop refreshes and a message says it is active. Anything missed shows up the next time you open the game.</li><li>A payment only counts for the account code that was in it, so receipts cannot be shared with other players.</li></ul><b>Update 24: One Link Per Upgrade and Live Shop</b><ul><li>Each permanent upgrade (Growth, Thick Hide, Swift Paws, Head Start) now uses a single purchase link and can be bought up to 3 times. Every purchase raises the upgrade by one tier, and the card shows your progress and the next bonus. After 3 it shows Maxed out.</li><li>All Stripe Payment Links are connected, so the shop now has working Buy buttons. Prices are now shown on Stripe checkout instead of in the game, so they always match what you charge.</li></ul><b>Update 23: Online Leaderboard Backend</b><ul><li>The leaderboard server now works out your level from your XP itself and rejects impossible scores, names are cleaned, and rapid repeat updates are slowed down.</li><li>The Leaderboard tab shows whether your score synced and, if the server cannot be reached, the error code.</li><li>The leaderboard goes live once the site is deployed with its functions folder. See DEPLOY.md in the download.</li></ul><b>Update 22: Shared Titan and Damage Rewards</b><ul><li>You now earn the Titan rewards if you deal enough of its total health. The share needed depends on how many players are in the server: 25% with 1 or 2 players, 20% with 3 to 5 and 15% with 6 or more. Everyone who reaches it gets the full bonus XP, a full heal and their own crystals. Players below it get a message showing their percentage.</li><li>In online play there is now one shared Titan per server, run by the server host. Everyone sees it in the same place, and it picks the nearest visible player to chase. Its slam warnings show for everyone, and it has more health the more players are in the server.</li><li>The boss bar shows your own damage percentage and the share you need.</li></ul><b>Update 21: Disaster Rarity, Titan Boss and Auto Grind</b><ul><li>Disasters now have rarity. Rainstorm and Snowfall are Common, Thunderstorm is Uncommon, Tornado is Rare, Meteor storm is Epic and Volcano eruption is Legendary (about 3% of events, more likely in the Volcano biome). The rarity shows in the warning and on the HUD. Surviving a Thunderstorm, Tornado, Meteor storm or Volcano gives bonus XP, more for rarer ones.</li><li>Titan boss: every 10 to 15 minutes a huge boss spawns near you, with a health bar at the top of the screen and a red marker on the mini map. It chases you, bites hard and slams the ground (a circle warns you first). Defeating it gives big bonus XP and drops crystals. It leaves if you get far away or take over 4 minutes. In online play each player gets their own Titan.</li><li>Auto grind: press G on PC or tap the Auto button on mobile. Your dino collects eggs, berries and items, fights weaker rivals with abilities, hides and rests when hurt, avoids disasters, hazard biomes and the boss, and keeps its dinosaur at evolution picks. Moving yourself takes control while you hold the controls. XP earned while auto grinding is 75%.</li></ul><b>Update 20: Rejoin Last Server</b><ul><li>When you leave a public server that had other players (through the Menu button or by closing the page), the game remembers it. For the next 30 minutes the home screen shows a Rejoin button with the server name and how many players it had.</li><li>Rejoin only tries that exact server. If it has closed or is full you get a message and the button goes away if it has closed, so you can pick Play online instead.</li></ul><b>Update 19: Mini Map</b><ul><li>A round mini map shows the biomes around you (about 1,400 units in every direction), your own arrow in the middle and lava pools in orange.</li><li>Real players in your server appear as blue dots with their name. Players far away show on the edge of the map pointing toward them. Players hiding in a bush do not show.</li><li>It sits bottom left on PC and next to the buttons on mobile. The map also shows how many players are online.</li></ul><b>Update 18: Progression Shop</b><ul><li>The shop is rebuilt around gameplay progression. All cosmetics were removed and will come back later.</li><li>Permanent upgrades come in 3 tiers each and are bought in order: Growth (+15% XP per tier), Thick Hide (+6% health per tier), Swift Paws (+3% speed per tier) and Head Start (begin each run at level 5, 10 or 20).</li><li>Boosts: 2x XP for 1 or 24 hours, VIP for 30 days (1.5x XP and a smaller XP loss on death) and Second Chance x3.</li><li>Each upgrade card shows your current tier and the price and effect of the next one.</li></ul><b>Update 17: Boosts and VIP</b><ul><li>New Shop section for gameplay boosts: 2x XP for 1 hour or 24 hours (stacks with VIP and adds time when bought again), VIP for 30 days (1.5x XP, lose only 25% XP on death, gold star by your name that other players see) and Second Chance x3 (keep all XP on your next 3 deaths).</li><li>Active boosts show at the top of the HUD, and the Shop shows how much time is left.</li><li>Purchases are now stored on the server against an account code shown in the Shop tab. Paste the code on another device to restore them.</li></ul><b>Update 16: New Home Screen, Leaderboard and Shop</b><ul><li>The home screen now has three tabs: Play, Leaderboard and Shop.</li><li>Leaderboard tab: all-time best XP across all players, with your own best shown above it. Your best is also saved on your device. It needs the leaderboard backend to be set up on the site.</li><li>Shop tab: cosmetics only (3 skins, 2 name tags, 1 trail). Skins and name tags are visible to other players online. Buying needs the payment backend, and items show Coming soon until it is set up. Owned items can be equipped or unequipped any time.</li></ul><b>Update 15: Public Servers and Back to Menu</b><ul><li>Play online (public) on the main menu finds a public server automatically, with no code needed. It joins the first server with room (up to 12 players each) or starts a new one if none are running. The leaderboard shows which server you are in.</li><li>Private lobbies with codes are still there for playing with friends.</li><li>Back to menu: press M on PC or tap the Menu button (shown on both PC and mobile). It asks for confirmation, then you leave the server and return to the menu with a fresh start.</li><li>Public servers are run by the first player who opened them, so a server closes when that player leaves. Others are told and can press M and Play online to find another.</li></ul><b>Update 14: Online Multiplayer</b><ul><li>Main menu now has Play solo, Create lobby and Join with a 5-character code. Share the code and friends join the same world.</li><li>Everyone in a lobby shares the same map (same seed), sees each other with names, levels and health bars, and fights each other with bites, dash, tail whip and stomp. Defeating a player gives you XP. Hiding in a bush hides you from players too.</li><li>The leaderboard shows the real players in your lobby and the lobby code.</li><li>You respawn in the same world after dying in a lobby. Rivals, eggs, items and disasters are still simulated separately on each player screen.</li><li>The lobby creator relays everyone, so if they leave, others drop back to solo play in the same world. Uses the free PeerJS broker and needs internet access to it.</li></ul><b>Update 13: Living Dino World</b><ul><li>About a third of rival dinos are aggressive and attack other dinos of the same or lower tier, not just you. Victims fight back if they are the same tier or higher, and run away for a few seconds if they are smaller.</li><li>The winner heals, and the loser drops meat you can eat for XP.</li><li>Rivals now eat berries from bushes and heal from them. They look for the nearest bush when they are not fighting or fleeing.</li></ul><b>Update 12: More Dinos, Items, Solid Nature and Lava</b><ul><li>Mobile: tap a locked ability button to see which tier and level unlocks it. Nothing extra is added to the screen.</li><li>10 more dinosaurs: every tier now has 5 variants (25 total). The new plated types (Mini Stego, Kentrosaurus, Stegosaurus, Ankylosaurus, Titan Ankylosaur) are tough and slow. The new frilled and horned types (Protoceratops, Styracosaurus, Triceratops, Torosaurus, Apex Triceratops) hit hard. They have their own back plates or neck frills and appear in the picker and as rivals.</li><li>New XP items: Mushrooms (22 XP, glowing), Fossil bones (45 XP), Crystals (110 XP, rare) and Meat dropped by defeated rivals (25 XP per rival tier, disappears after 30s). Items favor different biomes and respawn after you eat them.</li><li>Trees and rocks are solid. You and rivals slide around them.</li><li>Volcano eruption event: a volcano erupts in the distance and lava floods several areas of the map. Pools grow for about 10 seconds, stay for 20 and cool away over 8. Lava is solid and blocks movement, burns if you stand next to it and the eruption also lobs fireballs that land near you. Rivals are blocked too.</li></ul><b>Update 11: Mobile Support</b><ul><li>The game detects touch devices (or the first touch) and shows on-screen controls. Desktop keeps keyboard and mouse.</li><li>Drag anywhere on the left half of the screen to move with a floating joystick.</li><li>Buttons on the right: Bite, the six abilities (dimmed until unlocked, showing cooldown seconds) and Hide, which only appears next to a hiding bush.</li><li>Mobile layout: smaller HUD, compact leaderboard, no page zoom or scrolling while playing. Menus and the dino picker work by tapping. Landscape works best.</li></ul><b>Update 10.1: Fewer Dino Picks</b><ul><li>The choose-your-dinosaur screen now appears every 10 levels (instead of every 5), plus whenever you evolve to a new tier.</li></ul><b>Update 10: Harder Leveling</b><ul><li>XP needed per level is much steeper. Level 5 takes about 195 XP, level 14 about 1,700, level 32 about 8,600, level 56 about 25,000 and level 100 about 74,000 (before, level 100 took about 9,400).</li><li>Evolutions are further apart and the gaps grow: Tier 2 at level 14, Tier 3 at 32, Tier 4 at 56, Tier 5 at 86 (gaps of 13, 18, 24 and 30 levels).</li><li>Killing rivals pays more the higher their level, so fighting stronger dinos is the faster way to climb. Eggs and berries stay the same.</li></ul><b>Update 9: Menu, Names, Leaderboard and Dino Picks</b><ul><li>Main menu: enter a name (up to 14 characters) and choose your starting Tier 1 dinosaur. Each card shows health, speed, bite damage, XP gain and size.</li><li>Names show above every dinosaur with their level. Rivals have names too.</li><li>Leaderboard (bottom right) ranks you and nearby dinos by level. It currently uses the computer-controlled rivals as stand-ins, ready to be replaced by real players.</li><li>Choose a new dinosaur whenever you evolve to a new tier or reach every 5th level. The game pauses and shows the three dinosaurs of your tier with their stats at your current level. Picking one fully heals you. Switching with keys 1 to 3 was removed.</li></ul><b>Update 8: Natural Disasters and Hiding Bushes</b><ul><li>Random disasters strike every 45 to 95 seconds, chosen by biome: Rainstorm, Snowfall, Thunderstorm, Tornado and Meteor storm. A warning appears first and the HUD shows the active disaster and time left.</li><li>Rain makes berries regrow 2.5x faster. Snow slows you down.</li><li>Thunderstorm: lightning strikes near you. A yellow circle shows the spot for one second before it hits for 25 damage.</li><li>Meteor storm: red circles mark impacts (35 damage) falling around you for 22 seconds.</li><li>Tornado: drifts across the map and pulls in everything within range, damaging whatever is at its core. Rivals get hurt too.</li><li>Hiding bushes: large leafy mounds found around the world. Press H next to one to hide, and H again to leave. While hidden, rivals lose track of you unless they are right next to you, tornadoes ignore you and lightning or meteor damage is halved. You move at half speed and biting or using an ability reveals you.</li></ul><b>Update 7.1: Attack Jitter Fix</b><ul><li>Rivals now stop in biting range instead of pushing into you, and only turn around when you are clearly on the other side. This removes the back-and-forth flipping and shaking while they attack.</li></ul><b>Update 7: Bigger Dinos Take Their Time</b><ul><li>Larger rivals no longer chase on sight. They have to notice you first, and the bigger they are compared to you, the longer that takes (about 0.6s for one tier up, 1.1s for two).</li><li>After noticing you, a larger rival may decide you are not worth the effort and ignore you for 8 to 14 seconds. The chance is 50% for one tier bigger and up to 85% when you are far smaller.</li><li>Larger rivals also notice you from a shorter distance (200 instead of 260).</li><li>Attacking a rival cancels the ignoring and it fights back right away. Same-tier rivals still notice you quickly and rarely ignore you.</li></ul><b>Update 6: New World on Death</b><ul><li>When you die, a brand new world is generated and you respawn at a random far-away point inside a safe Meadow zone. Rivals are placed at least 1100 units away and you get 4 seconds of protection.</li><li>Biomes now truly repeat across the endless map (before, only 5 fixed regions existed).</li></ul><b>Update 5: Endless World</b><ul><li>The map has no border now. The world is generated in chunks as you walk, so you can go in any direction forever. Biomes tile endlessly with wavy borders, and Meadow always surrounds the start.</li><li>New nature: trees styled per biome (oaks, cacti, snowy pines, mossy swamp trees, charred volcano trees), rocks, many more bushes, eggs and grass.</li><li>Clouds and falling leaves follow you across the world.</li><li>Rival fix: fear radius now scales with tier difference. Fleeing dinos zigzag away instead of running straight, calm down for a few seconds after escaping and then wander away from you, so they no longer jitter or get stuck. Rivals spawn around you and are replaced if you leave them far behind.</li></ul><b>Update 4: Biomes, Levels and Variants</b><h3>Progression</h3><ul><li>Level cap is now 100. Each level adds health and bite damage. Tiers are now 5: Tier 2 at level 12, Tier 3 at 30, Tier 4 at 55, Tier 5 at 80.</li><li>15 dino variants, 3 per tier. Press 1, 2 or 3 to switch. Each has its own colors, stat bonuses and look (sail or horn).</li><li>Tier 5 Apex dinos: Indominus Rex, Apex Spinosaurus, Mega Rex.</li></ul><h3>Biomes</h3><ul><li>Map is bigger with 5 biomes: Meadow (start), Desert, Snow, Swamp, Volcano. Each has its own ground, plants, berries, falling particles and rival tiers.</li><li>Harder biomes give more XP (Volcano x2.2) but Desert, Snow and Volcano burn or chill you. Higher tiers resist this, and Tier 5 is immune. Snow and Swamp slow you.</li></ul><h3>New abilities</h3><ul><li>Rampage [R], Tier 4: double damage and 30% faster for 6s.</li><li>Meteor stomp [Z], Tier 5: three expanding shockwaves.</li><li>Apex aura [X], Tier 5: heals 20%, regenerates and halves damage for 6s.</li></ul><b>Update 3: Expansion and Features</b>
+<h3>Abilities</h3><ul>
+<li>Dash (Space), unlocked at Tier 2 Dilophosaurus: 2.6x speed burst, can’t be hurt while dashing, damages rivals you hit. 4s cooldown.</li>
+<li>Tail Whip (Q), Tier 3 Allosaurus: ring attack that damages and knocks back everything nearby. 5s cooldown.</li>
+<li>Roar (E), Tier 4 Tyrannosaurus: stuns rivals in a wide radius and pulls eggs toward you for 3s. 9s cooldown.</li>
+<li>Higher tiers gain XP bonuses: x1.25 at Tier 3, x1.5 at Tier 4. More health and bite damage each tier.</li></ul>
+<h3>Animations</h3><ul>
+<li>Every dinosaur is drawn in parts: swinging two-segment legs, a five-segment tail that sways and whips, bobbing body, swinging arms, a head that bobs and a jaw that opens when biting.</li>
+<li>Tier extras: crest at Tier 2, back spikes at Tier 3 and 4, larger head at Tier 4.</li>
+<li>Moving objects: swaying bushes and grass, drifting cloud shadows, falling leaves, bobbing berries, wobbling eggs, expanding shockwave rings.</li></ul>
+<h3>Models</h3><ul>
+<li>Eggs remodeled with shading, speckles and highlights. Three rarities: Common 12 XP, Rare 30 XP with a blue glow, Golden 80 XP with a gold glow and sparkles. Shell shards burst when eaten and eggs respawn after 10s.</li>
+<li>Bushes remodeled with layered foliage and four berries. Each berry gives 10 XP and regrows every 6s.</li></ul>
+<h3>Also new</h3><ul><li>Rival dinos of tiers 1 to 4 roam the map. Bite them (F or click) for XP. XP popups, tier-up rings and a level-up toast.</li></ul>
+</div>
+<div id="ts"></div><div id="lb"></div><canvas id="mm" width="130" height="130"></canvas><div id="jz"></div><div id="jb"><div id="jk"></div></div><div id="tc"></div>
+<div class="ov" id="menu"><div class="pn"><h1>Dino Island</h1><div class="tabs"><button class="tab on" data-t="tp">Play</button><button class="tab" data-t="tl">Leaderboard</button><button class="tab" data-t="tsh">Shop</button><button class="tab" data-t="tac">Account</button></div><div id="tp"><div class="sub">Pick your starting dinosaur and your name</div><input id="nm" maxlength="14" placeholder="Your name"><div class="cs" id="mc"></div><div class="mm"><button id="po">Play online (public)</button><button id="pr" hidden>Rejoin</button><button id="pl">Play solo</button></div><div class="mm"><button id="ph">Private lobby</button><span><input id="jc" maxlength="5" placeholder="CODE"> <button id="pj">Join</button></span></div><div id="ms"></div></div><div id="tl" hidden><div class="sub">All-time best, across all players</div><div id="lbm"></div><div id="lbl">Loading...</div><button id="lbr" class="tab">Refresh</button></div><div id="tsh" hidden><div class="cs" id="sh"></div><div id="shm"></div><div class="sub">Restore on another device: <input id="rc" placeholder="Paste account code"> <button id="rb" class="tab">Restore</button></div></div><div id="tac" hidden><div class="sub">Keep your progress, purchases and leaderboard score on every device.</div><div class="sub" id="hs"></div><div id="acin"><input id="au" maxlength="16" placeholder="Username"> <input id="ap" type="password" maxlength="64" placeholder="Password (8+ characters)"><div class="mm"><button id="al" class="tab">Sign in</button><button id="ac" class="tab">Create account</button></div><div class="sub">Creating an account keeps this device's purchases. Signing in to an existing account replaces them with that account's.</div><button id="fp" class="tab">Forgot password?</button><div id="fpp" hidden><div class="sub">Enter the email linked to your account and we will send a 6-digit code.</div><input id="fe" maxlength="100" placeholder="Email address"> <button id="fs" class="tab">Send code</button><div><input id="fc" maxlength="6" placeholder="Code"> <input id="fn" type="password" maxlength="64" placeholder="New password"> <button id="fr" class="tab">Reset password</button></div></div></div><div id="aout" hidden><div id="an"></div><div class="sub" id="emst"></div><div><input id="ei" maxlength="100" placeholder="Email address"> <button id="es" class="tab">Send code</button> <input id="ec" maxlength="6" placeholder="Code"> <button id="ek" class="tab">Confirm</button></div><div class="sub">Devices that signed in</div><div id="adv"></div><button id="ao" class="tab">Sign out</button></div><div id="am"></div></div></div></div>
+<div class="ov" id="qm" hidden><div class="pn"><h2>Back to menu?</h2><div>Your progress in this run will be lost and you will leave the lobby.</div><div class="mm"><button id="qy">Yes, leave</button><button id="qn">Keep playing</button></div></div></div>
+<div class="ov" id="pick" hidden><div class="pn"><h2 id="pt"></h2><div class="cs" id="pcs"></div></div></div>
+<div id="help">Move: WASD or arrows. Bite: F or click. Abilities: Space Q E R Z X. Hide in bush: H. Menu: M. Auto grind: G.</div>
+<script>
+/* ===== OWNER SETTINGS: shop items and backend path =====
+   Paste a Stripe Payment Link into each item's link to turn it on. */
+const CFG={api:'/api',
+lines:[
+{k:'gro',n:'Growth',d:'Permanent bonus XP from everything you earn.',eff:['+15% XP','+30% XP','+45% XP'],price:'',link:'https://buy.stripe.com/14A28sbJ18tbeoD2inbbG02'},
+{k:'hide',n:'Thick Hide',d:'Permanent bonus health.',eff:['+6% health','+12% health','+18% health'],price:'',link:'https://buy.stripe.com/cNifZi7sL10J1BR0afbbG07'},
+{k:'spd',n:'Swift Paws',d:'Permanent bonus speed.',eff:['+3% speed','+6% speed','+9% speed'],price:'',link:'https://buy.stripe.com/dRm14oeVdaBj0xN2inbbG01'},
+{k:'start',n:'Head Start',d:'Begin every new run at a higher level.',eff:['Start at level 5','Start at level 10','Start at level 20'],price:'',link:'https://buy.stripe.com/14AfZi14n38R2FV2inbbG08'}],
+shop:[
+{id:'xp2_1h',n:'2x XP (1 hour)',d:'Double XP for an hour. Buying more adds time.',type:'boost',price:'',link:'https://buy.stripe.com/cNi7sM6oHcJr80fcX1bbG03'},
+{id:'xp2_24h',n:'2x XP (24 hours)',d:'Double XP for a full day. Best value boost.',type:'boost',price:'',link:'https://buy.stripe.com/3cIcN628r24N80f8GLbbG04'},
+{id:'vip_30d',n:'VIP (30 days)',d:'1.5x XP and lose only 25% XP when you die. Gold star by your name.',type:'boost',price:'',link:'https://buy.stripe.com/eVqeVe5kD6l33JZe15bbG06'},
+{id:'revive3',n:'Second Chance x3',d:'Keep all your XP on your next 3 deaths.',type:'boost',price:'',link:'https://buy.stripe.com/7sYcN63cvgZH94j2inbbG05'}]};
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H;function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}rs();addEventListener('resize',rs);
+const WW=3000,WH=2000,R=Math.random,TAU=Math.PI*2,$=i=>document.getElementById(i);
+const T=[{n:'Raptor',s:.8,sp:175,hp:60,c:'#6b8f3a',d:'#4d6b28'},{n:'Dilophosaurus',s:1,sp:165,hp:90,c:'#c8873a',d:'#8f5a22'},{n:'Allosaurus',s:1.3,sp:155,hp:140,c:'#b5503f',d:'#7d3226'},{n:'Tyrannosaurus',s:1.65,sp:145,hp:210,c:'#5d6478',d:'#3b4052'}];
+T.push({n:'Apex',s:2.05,sp:150,hp:340,c:'#d8d8cf',d:'#8f8f84'});
+const XM=[1,1,1.25,1.5,1.75],CD=[4,5,9,14,12,18],AN=['Dash [Space]','Tail whip [Q]','Roar [E]','Rampage [R]','Meteor stomp [Z]','Apex aura [X]'],AU=[1,2,3,3,4,4],TL=[1,14,32,56,86];
+const LX=[0,0];for(let l=2;l<=100;l++)LX[l]=Math.round(15*Math.pow(l-1,1.85));
+const lvl=v=>{let l=1;while(l<100&&v>=LX[l+1])l++;return l};
+const VR=[[['Velociraptor','#6b8f3a','#4d6b28',1.15,1,1,1],['Deinonychus','#8a5fa0','#5e3d70',1,1,1.2,1],['Compsognathus','#d9a441','#9a6f1f',1,1,.9,1.25],['Mini Stego','#8a7a58','#5e5238',.9,1.3,.95,1],['Protoceratops','#d98e4a','#9a5a24',1,1.15,1.15,1.05]],[['Dilophosaurus','#c8873a','#8f5a22',1.05,1,1,1.1],['Carnotaurus','#b9442f','#7a2a1c',1,1,1.25,1],['Baryonyx','#3f8f8a','#276460',1,1.2,1,1],['Kentrosaurus','#7a6a8a','#4f4260',.9,1.35,1,1.05],['Styracosaurus','#c05a7a','#7a2f4a',1,1.2,1.2,1.1]],[['Allosaurus','#b5503f','#7d3226',1,1,1.1,1],['Spinosaurus','#2f7fa3','#1d546c',1.05,1.15,1,1],['Giganotosaurus','#8a6a4a','#5a4430',.95,1.1,1.25,1],['Stegosaurus','#6f7f4a','#464f2c',.88,1.45,1,1.1],['Triceratops','#a8734a','#6d4630',1,1.25,1.3,1.1]],[['Tyrannosaurus','#5d6478','#3b4052',1,1.1,1.15,1],['Acrocanthosaurus','#a05f3a','#6b3a20',1.1,1,1.15,1.05],['Therizinosaurus','#6a8f5a','#44603a',1,1.35,1,1.1],['Ankylosaurus','#7b6f5a','#4d4436',.85,1.6,1.05,1.1],['Torosaurus','#8a4a6a','#552a40',1,1.3,1.35,1.15]],[['Indominus Rex','#d8d8cf','#8f8f84',1.05,1.2,1.3,1.1],['Apex Spinosaurus','#1f4f7a','#12304b',1.1,1.3,1.2,1.2],['Mega Rex','#7a2d2d','#4a1515',1,1.5,1.4,1],['Titan Ankylosaur','#5a5a62','#33333a',.9,1.7,1.2,1.15],['Apex Triceratops','#b0503a','#6a2a1e',1.05,1.45,1.5,1.2]]].map(a=>a.map(([n,c,d,sp,hp,dm,xp])=>({n,c,d,sp,hp,dm,xp})));
+const BI=[['Meadow','#78a957','#719f50','#4d8a3a',1,1,0,[0,1],['#2f6a2a','#3c8233','#4c9a3e','#58ad48','#d1334a'],'#c8873a',1500,1000],['Desert','#d8b873','#cfae68','#a98c45',1,1.25,.8,[1,2],['#4a6b2f','#5b8238','#6c9a42','#7fb04f','#e0912f'],'#d9b45a',2500,500],['Snow','#e4eef2','#d6e4ea','#9fbccb',.85,1.5,1,[2,3],['#2e5a4a','#3b6f5b','#4d8a73','#66a68c','#7a5fd1'],'#ffffff',500,400],['Swamp','#4f6b4a','#476342','#2f4a2c',.8,1.3,0,[1,3],['#243d2a','#2f5236','#3d6a40','#52855a','#b6e24a'],'#7a8f3a',500,1500],['Volcano','#5a3a35','#4f322e','#c4472a',1,2.2,4,[3,4],['#3a2a2a','#5a3030','#7a3b2a','#a44a2a','#ffb02e'],'#ff7a2a',2500,1500]].map(([n,c,c2,t,sp,xp,hz,tr,bp,lf,cx,cy])=>({n,c,c2,t,sp,xp,hz,tr,bp,lf,cx,cy}));
+let SEED=0,SP={x:1500,y:1000};const biome=(px,py)=>{if(Math.hypot(px-SP.x,py-SP.y)<650)return 0;const qx=px+Math.sin(py*.0031)*260,qy=py+Math.sin(px*.0027)*260,a=Math.floor(qx/1100)+SEED,b=Math.floor(qy/1100)-SEED*3,n=Math.sin(a*127.1+b*311.7)*43758.5453;return Math.floor((n-Math.floor(n))*5)};
+const EG=[{c1:'#f3ead2',c2:'#c9ba92',xp:12},{c1:'#c6e8fa',c2:'#4f96c4',xp:30,g:'#6fb7e8'},{c1:'#fff0b0',c2:'#d39a14',xp:80,g:'#ffd34d'}];
+const tf=v=>{const l=lvl(v);let t=0;TL.forEach((a,i)=>{if(l>=a)t=i});return t};
+const BN=['Rexy','Claw','Spike','Mossy','Blaze','Fang','Pebble','Rumble','Ash','Thorn','Nova','Gronk','Zippy','Boulder','Echo','Moxie'];
+const mh=()=>Math.round(T[P.tier].hp*(1+.012*(P.lv-1))*VR[P.tier][P.v].hp*(1+.06*upl('hide'))),dm=()=>(10+6*P.tier)*(1+.01*P.lv)*VR[P.tier][P.v].dm*(P.buff>0?2:1),vk=d=>{const v=VR[d.tier][d.v|0],s=SKN[d.sk|0]||v;return{...T[d.tier],s:T[d.tier].s*(d.big||1),c:s.c,d:s.d}};
+const roll=()=>{const r=R();return r<.65?0:r<.93?1:2};
+const mkE=(px,py)=>({x:px,y:py,k:roll(),p:R()*6,rt:0,sp:Array.from({length:6},()=>[R()*9-4.5,R()*11-5.5])});
+const mkR=()=>{const a0=R()*TAU,d0=700+R()*900,rx=P.x+Math.cos(a0)*d0,ry=P.y+Math.sin(a0)*d0,tr=BI[biome(rx,ry)].tr,t=tr[0]+Math.floor(R()*(tr[1]-tr[0]+1));return{x:rx,y:ry,v:Math.floor(R()*5),fx:1,tier:t,nm:BN[Math.floor(R()*BN.length)],lv:TL[t]+Math.floor(R()*((TL[t+1]||100)-TL[t])),hp:T[t].hp*.6,mhp:T[t].hp*.6,ph:R()*6,mv:0,jaw:0,st:0,ct:0,al:0,ig:0,nt:0,ag:R()<.35?1:0,ft:0,fo:null,fr:null,frt:0,fb:null,tx:rx+R()*600-300,ty:ry+R()*600-300,bt:0,kx:0,ky:0,dh:-1}};
+const P={x:1500,y:1000,v:0,lv:1,buff:0,aura:0,bi:0,vx:0,vy:0,fx:1,xp:0,tier:0,hp:60,ph:0,mv:0,jaw:0,bt:0,dash:0,dx:1,dy:0,did:0,cd:[0,0,0,0,0,0],inv:0,mag:0,tier:0};
+const E=[],B=[],TR=[],RK=[],HB=[],CH=new Map(),RV=Array.from({length:12},mkR);
+const TU=[],CL=Array.from({length:6},()=>({x:R()*WW,y:R()*WH,w:150+R()*150,v:8+R()*10})),LV=Array.from({length:70},()=>({x:R()*WW,y:R()*WH,p:R()*6,v:15+R()*15}));
+const PT=[],RG=[],FT=[];let t=0,cx=0,cy=0,sh=0;
+const hs=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)};
+const sr=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let q=Math.imul(s^s>>>15,1|s);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296};
+const CS=400,on=o=>o.x-cx>-120&&o.x-cx<W+120&&o.y-cy>-160&&o.y-cy<H+120;let pc='';
+function genC(i,j){const k=i+','+j,r=sr(i*73856093^j*19349663^SEED*83492791),px=()=>i*CS+r()*CS,py=()=>j*CS+r()*CS,add=(a,o)=>{o.ch=k;a.push(o)},bi=biome(i*CS+CS/2,j*CS+CS/2);
+for(let n=0;n<1+(r()<.5?1:0);n++)add(E,mkE(px(),py()));
+for(let n=0,m=2+Math.floor(r()*3);n<m;n++)add(B,{x:px(),y:py(),n:4,g:0,e:0,p:r()*6,s:.9+r()*.4});
+for(let n=0,m=2+Math.floor(r()*4);n<m;n++)add(TR,{x:px(),y:py(),p:r()*6,s:.8+r()*.6,bi});
+for(let n=0;n<2;n++)add(RK,{x:px(),y:py(),s:.7+r()*.8,bi});
+for(let n=0;n<22;n++){const a=px(),b=py();add(TU,{x:a,y:b,b:biome(a,b),p:r()*6,h:5+r()*6})}
+for(let n=0,m=r()<.6?1:0;n<m;n++)add(HB,{x:px(),y:py(),p:r()*6,s:1+r()*.4});
+for(let n=0,m=r()<.7?1+(r()<.4?1:0):0;n<m;n++){const kk=IK[bi][Math.floor(r()*IK[bi].length)];add(IT,{x:px(),y:py(),k:kk,k0:kk,xp:IX[kk][1],p:r()*6,rt:0})}
+CH.set(k,1)}
+function newWorld(sd,sx,sy){if(sd==null){SEED=Math.floor(R()*9000)+1;const a=R()*TAU,d=20000+R()*60000;sx=Math.cos(a)*d;sy=Math.sin(a)*d}else SEED=sd;SP.x=sx;SP.y=sy;P.x=sx+(sd==null?0:(R()-.5)*500);P.y=sy+(sd==null?0:(R()-.5)*500);P.vx=P.vy=0;P.dash=0;P.buff=0;P.aura=0;P.inv=4;P.hid=null;DZ=null;TN=null;HZ.length=0;nd=20;LZ.length=0;BT=600+R()*300;CH.clear();for(const o of [E,B,TR,RK,TU,HB,IT])o.length=0;PT.length=0;RG.length=0;FT.length=0;pc='';chunks();RV.length=0;for(let i=0;i<12;i++){const r=mkR(),dx=r.x-P.x,dy=r.y-P.y,dd=Math.hypot(dx,dy)||1;if(dd<1100){r.x=P.x+dx/dd*1100;r.y=P.y+dy/dd*1100;r.tx=r.x;r.ty=r.y}RV.push(r)}for(const c of CL){c.x=P.x+R()*3000-1500;c.y=P.y+R()*2200-1100}for(const v of LV){v.x=P.x+R()*2000-1000;v.y=P.y+R()*1600-800}}
+function chunks(){const ci=Math.floor(P.x/CS),cj=Math.floor(P.y/CS),key=ci+','+cj;if(key===pc)return;pc=key;
+for(let i=ci-4;i<=ci+4;i++)for(let j=cj-3;j<=cj+3;j++)if(!CH.has(i+','+j))genC(i,j);
+for(const k of [...CH.keys()]){const [i,j]=k.split(',').map(Number);if(Math.abs(i-ci)>6||Math.abs(j-cj)>5)CH.delete(k)}
+for(const a of [E,B,TR,RK,TU,HB,IT])for(let n=a.length-1;n>=0;n--)if(!CH.has(a[n].ch))a.splice(n,1)}
+const K={};addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(e.key.toLowerCase()=='m'&&go&&!pk){askMenu(!qf);return}if(e.key.toLowerCase()=='g'&&go&&!pk&&!qf){setAG(!AG);return}if(!go||pk||qf)return;K[e.key.toLowerCase()]=1;if(e.key===' ')e.preventDefault()});addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+addEventListener('pointerdown',e=>{if(e.target===cv&&go&&!pk&&e.pointerType!='touch')bite()});
+$('lg').onclick=()=>{$('log').hidden=!$('log').hidden};
+let tt;function toast(s){const e=$('ts');e.textContent=s;e.className='on';clearTimeout(tt);tt=setTimeout(()=>e.className='',2200)}
+function burst(px,py,c,n,sp){for(let i=0;i<n;i++){const a=R()*TAU,v=(.3+R())*sp;PT.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-20,l:.6+R()*.4,m:1,c,r:2+R()*2})}}
+function ring(px,py,mx,c){RG.push({x:px,y:py,r:5,mx,c,l:1})}
+function gain(v,px,py){v*=xpm()*(AG?AGR:1);P.xp+=v;FT.push({x:px,y:py,s:'+'+Math.round(v)+' XP',l:1});P.xp=Math.min(P.xp,LX[100]);const nl=lvl(P.xp);if(nl>P.lv){const ol=P.lv;P.lv=nl;ring(P.x,P.y,110,'#fff');const nt=tf(P.xp);if(nt>P.tier||Math.floor(nl/10)>Math.floor(ol/10))pk=nt>P.tier?2:1;if(nt>P.tier){P.tier=nt;P.hp=mh();ring(P.x,P.y,220,'#ffd34d');const u=AN.filter((a,i)=>AU[i]==nt);toast('Evolved into '+VR[nt][P.v].n+'! '+(u.length?'Unlocked: '+u.join(', ')+'. ':'')+'Choose your new dinosaur')}else{P.hp=Math.min(mh(),P.hp+20);toast('Level '+nl)}}}
+function hit(r,d,kx,ky,k,nf){if(r.remote){if(!nf&&d>0&&HC){P.bd=(P.bd||0)+Math.min(d,Math.max(0,r.hp));HC.send({t:'bd',d:Math.min(d,400)})}r.hp-=d;burst(r.x,r.y,'#b33',4,70);return}if(r.boss&&!nf&&d>0)r.dm.H=(r.dm.H||0)+Math.min(d,Math.max(0,r.hp));r.hp-=d;if(!nf){r.ig=0;r.nt=0;if(r.tier>=P.tier)r.al=1}r.kx+=kx*k;r.ky+=ky*k;burst(r.x,r.y,'#b33',6,90);if(r.hp<=0&&RV.includes(r)){RV.splice(RV.indexOf(r),1);if(r.boss){bossDown(r);return}gain(30*(r.tier+1)*(1+r.lv/30)*XM[P.tier],r.x,r.y);burst(r.x,r.y,'#e8dcc0',16,140);IT.push({x:r.x,y:r.y,k:3,k0:3,xp:25*(r.tier+1),p:R()*6,rt:0,life:30,ch:Math.floor(r.x/CS)+','+Math.floor(r.y/CS)});setTimeout(()=>RV.push(mkR()),8000)}}
+function bite(){if(P.bt>0)return;P.hid=null;P.bt=.45;P.jaw=1;const sc=T[P.tier].s;pvp(P.x+P.fx*18*sc,P.y,34*sc,dm());for(const r of RV){const dx=r.x-P.x,dy=r.y-P.y;if(Math.hypot(dx,dy)<46*sc+14*T[r.tier].s&&dx*P.fx>-8){hit(r,dm(),P.fx,0,160)}}}
+function ability(i){if(P.tier<AU[i]||P.cd[i]>0)return;P.hid=null;P.cd[i]=CD[i];const sc=T[P.tier].s;
+if(i==0){P.dash=.35;P.did++;P.inv=.4}
+if(i==1){ring(P.x,P.y,100*sc,'#ff8a5b');sh=6;pvp(P.x,P.y,100*sc,dm()*2);for(const r of RV){const dx=r.x-P.x,dy=r.y-P.y,d=Math.hypot(dx,dy)||1;if(d<100*sc+20)hit(r,dm()*2,dx/d,dy/d,420)}}
+if(i==2){ring(P.x,P.y,260,'#ffd34d');sh=10;P.mag=3;for(const r of RV){if(Math.hypot(r.x-P.x,r.y-P.y)<260)r.st=2.5}}
+if(i==3){P.buff=6;ring(P.x,P.y,90,'#ff3b3b');toast('Rampage!')}
+if(i==4){sh=14;for(let n=0;n<3;n++)setTimeout(()=>{ring(P.x,P.y,150+n*60,'#ff8a2b');pvp(P.x,P.y,190+n*60,dm()*1.6);for(const r of RV){const dx=r.x-P.x,dy=r.y-P.y,d=Math.hypot(dx,dy)||1;if(d<190+n*60)hit(r,dm()*1.6,dx/d,dy/d,380)}},n*350)}
+if(i==5){P.aura=6;P.hp=Math.min(mh(),P.hp+mh()*.2);ring(P.x,P.y,120,'#7dffb0')}}
+function up(dt){t+=dt;chunks();disaster(dt);const k=T[P.tier],sc=k.s,bi=biome(P.x,P.y);P.bi=bi;
+let ix=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0),iy=(K.s||K.arrowdown?1:0)-(K.w||K.arrowup?1:0);if(JV.on){ix=JV.x;iy=JV.y}AGm=0;if(AG){if(!ix&&!iy&&!P.dash){const q=autoPilot(dt);ix=q.x;iy=q.y;AGm=1}else if(ix||iy){AGth=0;AGsv.x=AGsv.y=0}}const l=Math.hypot(ix,iy)||1;ix/=l;iy/=l;
+if(ix||iy){P.dx=ix;P.dy=iy}if(!AGm&&ix)P.fx=ix>0?1:-1;
+let sp=k.sp*VR[P.tier][P.v].sp*BI[bi].sp*(P.buff>0?1.3:1)*(P.hid?.5:1)*(1+.03*upl('spd'))*(DZ&&DZ.ty=='snow'?.88:1);if(P.dash>0){P.dash-=dt;sp*=2.6;ix=P.dx;iy=P.dy;if(Math.random()<.6)burst(P.x,P.y+8,'#ffffff55',1,30);pvp(P.x,P.y,36*sc,dm()*1.4,true);for(const r of RV)if(r.dh!==P.did&&Math.hypot(r.x-P.x,r.y-P.y)<36*sc+14*T[r.tier].s){r.dh=P.did;hit(r,dm()*1.4,P.dx,P.dy,300)}}
+P.vx+=(ix*sp-P.vx)*Math.min(1,dt*10);P.vy+=(iy*sp-P.vy)*Math.min(1,dt*10);P.x+=P.vx*dt;P.y+=P.vy*dt;pushOut(P,10*sc);
+P.mv=Math.min(1,Math.hypot(P.vx,P.vy)/k.sp);if(P.tr&&P.mv>.3&&R()<.6)PT.push({x:P.x-P.fx*14,y:P.y+8,vx:(R()-.5)*30,vy:-20-R()*20,l:.5,m:1,c:R()<.5?'#ff8a2b':'#ffd23a',r:2+R()*2});P.ph+=dt*(5+P.mv*9)*(P.mv>.05?1:0);P.bt-=dt;P.jaw=Math.max(0,P.jaw-dt*3);P.inv-=dt;P.mag-=dt;for(let i=0;i<6;i++)P.cd[i]-=dt;
+if(K[' '])ability(0);if(K.q)ability(1);if(K.e)ability(2);if(K.f)bite();P.nh=null;for(const o of HB)if(Math.hypot(P.x-o.x,P.y-o.y)<50*o.s)P.nh=o;if(P.hid&&Math.hypot(P.x-P.hid.x,P.y-P.hid.y)>56*P.hid.s)P.hid=null;if(K.h&&!P.hl){P.hl=1;if(P.hid)P.hid=null;else if(P.nh){P.hid=P.nh;P.x=P.hid.x;P.y=P.hid.y;P.vx=P.vy=0}}if(!K.h)P.hl=0;if(K.r)ability(3);if(K.z)ability(4);if(K.x)ability(5);
+P.buff-=dt;P.aura-=dt;const hz=BI[bi].hz*Math.max(0,1-P.tier*.25);if(hz>0&&P.aura<=0&&P.dash<=0)P.hp-=hz*dt;P.hp=Math.min(mh(),P.hp+dt*(1.5+(P.aura>0?mh()*.05:0)));
+if(P.hp<=0){postScore(1);P.xp=Math.floor(P.xp*dk());P.lv=lvl(P.xp);P.tier=tf(P.xp);P.hp=mh();if(MP&&P.lh&&t-P.lht<8)netSend({t:'k',to:P.lh,vx:P.xp});if(MP)newWorld(SEED,SP.x,SP.y);else newWorld();toast('You died. '+dmsg+(MP?'':' New world, new spawn.'))}
+for(const e of E){if(e.k<0){e.rt-=dt;if(e.rt<=0)e.k=roll();continue}
+const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;if(P.mag>0&&d<320){e.x+=dx/d*220*dt;e.y+=dy/d*220*dt}
+if(d<18+14*sc){const g=EG[e.k];gain(g.xp*XM[P.tier]*VR[P.tier][P.v].xp*BI[biome(e.x,e.y)].xp,e.x,e.y);burst(e.x,e.y,g.c1,12,120);burst(e.x,e.y,g.c2,6,100);if(e.k>0)toast(['','Rare egg! +30 XP','Golden egg! +80 XP'][e.k]);e.k=-1;e.rt=10}}
+for(const b of B){b.e-=dt;if(b.n<4){b.g+=dt*(DZ&&DZ.ty=='rain'?2.5:1);if(b.g>=6){b.n++;b.g=0}}
+if(b.n>0&&b.e<=0&&Math.hypot(P.x-b.x,P.y-b.y)<26*b.s+12*sc){gain(10*XM[P.tier]*VR[P.tier][P.v].xp*BI[biome(b.x,b.y)].xp,b.x,b.y-20);b.n--;b.e=.5;burst(b.x,b.y-10,'#d1334a',6,90)}}
+for(let i=IT.length-1;i>=0;i--){const o=IT[i];if(o.life!==undefined){o.life-=dt;if(o.life<=0){IT.splice(i,1);continue}}
+if(o.k<0){o.rt-=dt;if(o.rt<=0)o.k=o.k0;continue}
+const dx=P.x-o.x,dy=P.y-o.y,d=Math.hypot(dx,dy)||1;if(P.mag>0&&d<320){o.x+=dx/d*220*dt;o.y+=dy/d*220*dt}
+if(d<18+14*sc){gain(o.xp*XM[P.tier]*VR[P.tier][P.v].xp*BI[biome(o.x,o.y)].xp,o.x,o.y);burst(o.x,o.y,['#7fe0ff','#e8dcc0','#c9a0ff','#d98a5a'][o.k],10,110);if(o.life!==undefined)IT.splice(i,1);else{o.k=-1;o.rt=25}}}
+for(const r of RV){if(r.boss){bossAI(r,dt);continue}const rk=T[r.tier],rs_=rk.s;r.bt-=dt;r.ct-=dt;rEval(r,dt);r.jaw=Math.max(0,r.jaw-dt*3);
+if(Math.hypot(P.x-r.x,P.y-r.y)>2300){Object.assign(r,mkR());continue}
+const dx=P.x-r.x,dy=P.y-r.y,d0=Math.hypot(dx,dy)||1,d=P.hid&&d0>80?9999:d0;let mx=0,my=0,s2=rk.sp*.5;
+if(r.st>0){r.st-=dt}else{
+const dir=r.tier>=P.tier?1:-1,rad=(dir>0?(r.tier>P.tier?200:260):200+70*(P.tier-r.tier)+25*P.tier)*(r.al?1.5:1),gp=r.tier-P.tier;r.ig-=dt;if(dir>0&&!r.al&&d<rad&&r.ig<=0&&r.ct<=0){r.nt+=dt;if(r.nt>=(gp>0?.6+.5*gp:.4)){r.nt=0;if(R()<(gp>0?Math.min(.85,.3+.2*gp):.1))r.ig=8+R()*6;else r.al=1}}else if(d>rad||dir<0)r.nt=0;if(d<rad&&(r.ct<=0||d<110)&&(dir<0||r.al)){r.al=1;if(dir>0){const rc=24*rs_+24*sc;if(d>rc*.8){mx=dx/d;my=dy/d}else if(Math.abs(dx)>10)r.fx=dx>0?1:-1}else{const an=Math.atan2(-dy,-dx)+Math.sin(t*.7+r.ph)*.5;mx=Math.cos(an);my=Math.sin(an)}s2=rk.sp*.95;
+if(dir>0&&d<24*rs_+24*sc&&r.bt<=0){r.bt=.9;r.jaw=1;if(P.inv<=0){P.hp-=(6+5*r.tier)*(P.aura>0?.5:1);P.inv=.4;burst(P.x,P.y,'#c33',6,100)}}}
+else{if(r.al){r.al=0;if(dir<0){r.ct=4;r.tx=r.x-dx/d*700;r.ty=r.y-dy/d*700}}
+const fo=r.fo;if(fo&&RV.includes(fo)){const fx=fo.x-r.x,fy=fo.y-r.y,fd=Math.hypot(fx,fy)||1,rc=24*rs_+24*T[fo.tier].s;if(fd>rc*.8){mx=fx/fd;my=fy/fd;s2=rk.sp*.9}else if(Math.abs(fx)>10)r.fx=fx>0?1:-1;if(fd<rc&&r.bt<=0){r.bt=.9;r.jaw=1;npcHit(r,fo)}}
+else if(r.fr&&r.frt>0){const fx=r.x-r.fr.x,fy=r.y-r.fr.y,fd=Math.hypot(fx,fy)||1;mx=fx/fd;my=fy/fd;s2=rk.sp*.95}
+else if(r.fb&&r.fb.n>0){const b=r.fb,fx=b.x-r.x,fy=b.y-r.y,fd=Math.hypot(fx,fy)||1;if(fd>22*b.s+10*rs_){mx=fx/fd;my=fy/fd;s2=rk.sp*.6}else if(b.e<=0){b.n--;b.e=.5;r.hp=Math.min(r.mhp,r.hp+r.mhp*.1);burst(b.x,b.y-10,'#d1334a',5,80)}}
+else{const wx=r.tx-r.x,wy=r.ty-r.y,wd=Math.hypot(wx,wy)||1;if(wd<24){r.tx=r.x+R()*800-400;r.ty=r.y+R()*800-400}mx=wx/wd;my=wy/wd}}}
+if(Math.abs(mx)>.3)r.fx=mx>0?1:-1;
+r.x+=(mx*s2+r.kx)*dt;r.y+=(my*s2+r.ky)*dt;if(pushOut(r,10*rs_)&&R()<.03){r.tx=r.x+R()*800-400;r.ty=r.y+R()*800-400}r.kx*=.88;r.ky*=.88;
+r.mv=Math.min(1,Math.hypot(mx*s2,my*s2)/rk.sp+(r.st>0?0:0));r.ph+=dt*(4+r.mv*9)*(r.mv>.05?1:0)}
+for(const p of PT){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.l-=dt}for(let i=PT.length-1;i>=0;i--)if(PT[i].l<=0)PT.splice(i,1);
+for(const g of RG){g.r+=(g.mx-g.r)*dt*6;g.l-=dt*1.6}for(let i=RG.length-1;i>=0;i--)if(RG[i].l<=0)RG.splice(i,1);
+for(const f of FT){f.y-=30*dt;f.l-=dt}for(let i=FT.length-1;i>=0;i--)if(FT[i].l<=0)FT.splice(i,1);
+for(const c of CL){c.x+=c.v*dt;if(c.x-P.x>1500)c.x-=3000;if(P.x-c.x>1500)c.x+=3000;if(c.y-P.y>1100)c.y-=2200;if(P.y-c.y>1100)c.y+=2200}for(const v of LV){v.y+=v.v*dt;v.x+=Math.sin(t+v.p)*20*dt;if(v.x-P.x>1000)v.x-=2000;if(P.x-v.x>1000)v.x+=2000;if(v.y-P.y>800)v.y-=1600;if(P.y-v.y>800)v.y+=1600}
+sh=Math.max(0,sh-dt*20);
+cx=P.x-W/2+(R()-.5)*sh;cy=P.y-H/2+(R()-.5)*sh}
+function dino(d,pl){const k=vk(d),sc=k.s,mv=d.mv,bob=Math.abs(Math.sin(d.ph))*-2*mv,sw=Math.sin(d.ph)*.8*mv,sw2=Math.sin(d.ph+Math.PI)*.8*mv;
+x.save();x.translate(d.x-cx,d.y-cy);if(pl&&P.hid)x.globalAlpha=.4;else if(pl&&P.inv>0&&Math.floor(t*20)%2)x.globalAlpha=.5;
+x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,13*sc,22*sc,6*sc,0,0,TAU);x.fill();
+x.scale(d.fx*sc,sc);x.lineCap='round';x.lineJoin='round';
+const leg=(lx,a,c)=>{const kx=lx+Math.sin(a)*6+2,ky=12,fx=lx+Math.sin(a)*10+3,fy=19-Math.max(0,Math.sin(a+1.4))*3;x.strokeStyle=c;x.lineWidth=5;x.beginPath();x.moveTo(lx,4+bob);x.lineTo(kx,ky);x.lineTo(fx,fy);x.lineTo(fx+4,fy);x.stroke()};
+leg(-7,sw2,k.d);leg(6,sw,k.d);
+let px=-13,py=bob,an=Math.PI;for(let i=0;i<5;i++){an+=Math.sin(t*3.2-i*.8+d.ph*.3)*.24*(.5+mv);const nx=px+Math.cos(an)*9,ny=py+Math.sin(an)*9;x.strokeStyle=k.c;x.lineWidth=8-i*1.3;x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();px=nx;py=ny}
+x.fillStyle=k.c;x.beginPath();x.ellipse(0,bob,17,9.5,0,0,TAU);x.fill();x.fillStyle='rgba(255,255,255,.22)';x.beginPath();x.ellipse(1,bob+3,13,5,0,0,TAU);x.fill();
+if(d.v==1){x.fillStyle=k.d;x.beginPath();x.ellipse(-2,bob-9,11,7,0,Math.PI,TAU);x.fill()}if(d.v==3){x.fillStyle='#e0d2a8';for(let i=0;i<5;i++){const q=-11+i*5.5,hh=7+(i==2?4:i==1||i==3?2:0);x.beginPath();x.moveTo(q-3,bob-7);x.lineTo(q,bob-7-hh);x.lineTo(q+3,bob-7);x.fill()}}if(d.tier>=2){x.fillStyle=k.d;for(let i=0;i<4+d.tier;i++){const sx=-12+i*4.5;x.beginPath();x.moveTo(sx,bob-8);x.lineTo(sx+2,bob-13);x.lineTo(sx+4,bob-8);x.fill()}}
+leg(-5,sw,k.c);leg(8,sw2,k.c);
+x.strokeStyle=k.d;x.lineWidth=3;x.beginPath();x.moveTo(12,bob+2);x.lineTo(17+Math.sin(d.ph*2)*2,bob+7+Math.cos(d.ph*2)*1.5);x.stroke();
+const hb=Math.sin(t*2.2+d.ph)*1.2+bob*.6,hx=22,hy=-8+hb;x.strokeStyle=k.c;x.lineWidth=7;x.beginPath();x.moveTo(11,bob-2);x.lineTo(hx-2,hy+1);x.stroke();
+x.save();x.translate(hx,hy);x.rotate(-.08+Math.sin(t*2.2+d.ph)*.06);
+const hs=1+d.tier*.1;x.scale(hs,hs);
+if(d.tier==1){x.fillStyle='#e0523a';x.beginPath();x.ellipse(1,-5,3,5,-.3,0,TAU);x.ellipse(4,-5,3,5,.2,0,TAU);x.fill()}
+x.save();x.translate(-2,2);x.rotate(d.jaw*.55);x.fillStyle=k.d;x.beginPath();x.ellipse(7,2,8,2.8,0,0,TAU);x.fill();x.fillStyle='#fff';for(let i=0;i<3;i++){x.beginPath();x.moveTo(4+i*3,0);x.lineTo(5+i*3,-2.5);x.lineTo(6+i*3,0);x.fill()}x.restore();
+if(d.v==4){x.fillStyle=k.d;x.beginPath();x.ellipse(-1,-2,7,11,.2,0,TAU);x.fill();x.fillStyle='#e9c46a';x.beginPath();x.ellipse(-1,-2,4,7,.2,0,TAU);x.fill();x.fillStyle='#eee';x.beginPath();x.moveTo(9,-3);x.lineTo(17,-9);x.lineTo(12,-1);x.fill()}x.fillStyle=k.c;x.beginPath();x.ellipse(5,-1,9,5,0,0,TAU);x.fill();if(d.v==2){x.fillStyle='#eee';x.beginPath();x.moveTo(8,-4);x.lineTo(15,-10);x.lineTo(12,-3);x.fill()}x.fillStyle='#fff';x.beginPath();x.arc(6,-3,2,0,TAU);x.fill();x.fillStyle='#111';x.beginPath();x.arc(6.6,-3,1,0,TAU);x.fill();
+x.restore();x.restore()}
+function egg(e){const g=EG[e.k],sx=e.x-cx,sy=e.y-cy+Math.sin(t*2+e.p)*1.5;
+if(g.g){const a=.35+.2*Math.sin(t*3+e.p),gr=x.createRadialGradient(sx,sy,2,sx,sy,30);gr.addColorStop(0,g.g+'cc');gr.addColorStop(1,g.g+'00');x.globalAlpha=a+.3;x.fillStyle=gr;x.beginPath();x.arc(sx,sy,30,0,TAU);x.fill();x.globalAlpha=1}
+x.save();x.translate(sx,sy);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,12,9,3,0,0,TAU);x.fill();x.rotate(Math.sin(t*3+e.p)*.12);
+const gr=x.createLinearGradient(-8,-12,8,12);gr.addColorStop(0,g.c1);gr.addColorStop(1,g.c2);x.fillStyle=gr;x.beginPath();x.ellipse(0,1,9,12,0,0,TAU);x.fill();
+x.fillStyle=g.c2;for(const s of e.sp){x.beginPath();x.arc(s[0],s[1],1.2,0,TAU);x.fill()}
+x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.ellipse(-3,-5,2,4,.4,0,TAU);x.fill();
+if(e.k==2){x.fillStyle='#fff';for(let i=0;i<3;i++){const a=t*2+i*2.1,r=14+Math.sin(t*4+i)*2;x.fillRect(Math.cos(a)*r-1,Math.sin(a)*r-1,2,2)}}x.restore()}
+function bush(b){const sx=b.x-cx,sy=b.y-cy,sw=Math.sin(t*1.5+b.p)*3,s=b.s;x.save();x.translate(sx,sy);x.scale(s,s);
+x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,10,26,7,0,0,TAU);x.fill();
+const q=BI[biome(b.x,b.y)].bp,L=[[q[0],-12,2,15,.3],[q[0],12,2,15,.3],[q[1],0,-4,18,.7],[q[2],-6+sw,-12,12,1],[q[3],7+sw,-10,11,1]];
+for(const l of L){x.fillStyle=l[0];x.beginPath();x.arc(l[1]+sw*l[4],l[2],l[3],0,TAU);x.fill()}
+for(let i=0;i<b.n;i++){const a=i*1.7+.5,bx=Math.cos(a)*14+sw*.8,by=-6+Math.sin(a)*8+Math.sin(t*2+i+b.p);x.fillStyle=q[4];x.beginPath();x.arc(bx,by,3.4,0,TAU);x.fill();x.fillStyle='rgba(255,255,255,.7)';x.fillRect(bx-1.5,by-1.8,1.3,1.3)}
+x.restore()}
+const DT=[['rain','thunder','tornado'],['tornado','meteor','thunder'],['snow','snow','thunder'],['rain','thunder','tornado'],['meteor','meteor','tornado']],DN={rain:'Rainstorm',snow:'Snowfall',thunder:'Thunderstorm',tornado:'Tornado',meteor:'Meteor storm',volcano:'Volcano eruption'},HZ=[];let DZ=null,nd=20,fl=0,TN=null;
+const hz=(a,b,tt,r,dmg,type)=>HZ.push({x:a,y:b,t:tt,m:tt,r,dmg,type});
+function strike(h){const m=h.type!='l',c=m?'#ff8a2b':'#fff6a0';burst(h.x,h.y,c,18,200);ring(h.x,h.y,h.r,c);sh=Math.max(sh,m?10:6);if(!m)fl=.25;
+if(Math.hypot(P.x-h.x,P.y-h.y)<h.r+14&&P.inv<=0&&P.dash<=0){P.hp-=h.dmg*(P.hid?.5:1)*(P.aura>0?.5:1);P.inv=.4;burst(P.x,P.y,'#c33',6,100)}
+for(const r of [...RV])if(Math.hypot(r.x-h.x,r.y-h.y)<h.r+14&&h.type!='s')hit(r,h.dmg*1.2,0,0,0,1)}
+function disaster(dt){fl=Math.max(0,fl-dt);lava(dt);BT-=dt;if(BT<=0){BT=600+R()*300;if(!HC&&!RV.some(r=>r.boss))spawnBoss()}
+for(let i=HZ.length-1;i>=0;i--){HZ[i].t-=dt;if(HZ[i].t<=0){strike(HZ[i]);HZ.splice(i,1)}}
+if(!DZ){nd-=dt;if(nd<=0){const ty=pickD();DZ={ty,t:{rain:35,snow:35,thunder:30,tornado:28,meteor:22,volcano:38}[ty],ev:0};nd=45+R()*50;toast('['+RN[ty]+'] '+DN[ty]+' incoming!'+(ty=='rain'||ty=='snow'?'':ty=='volcano'?' Lava will flood nearby areas':' Hide in a bush or run'));if(ty=='volcano')erupt();if(ty=='tornado'){const a=R()*TAU;TN={x:P.x+Math.cos(a)*900,y:P.y+Math.sin(a)*900,a:a+Math.PI+(R()-.5)}}}return}
+DZ.t-=dt;DZ.ev-=dt;const ty=DZ.ty;
+if(ty=='volcano'&&VC){if(R()<.8)PT.push({x:VC.x+(R()-.5)*50,y:VC.y-90,vx:(R()-.5)*160,vy:-220-R()*160,l:1.3,m:1,c:R()<.5?'#ff8a2b':'#666',r:2+R()*3});if(DZ.ev<=0){DZ.ev=2.5+R()*2;const a=R()*TAU,d=R()*500;hz(P.x+Math.cos(a)*d,P.y+Math.sin(a)*d,1.3,80,30,'m')}}
+if(ty=='thunder'&&DZ.ev<=0){DZ.ev=1.2+R()*1.6;const a=R()*TAU,d=R()*450;hz(P.x+Math.cos(a)*d,P.y+Math.sin(a)*d,1,75,25,'l')}
+if(ty=='meteor'&&DZ.ev<=0){DZ.ev=.5+R()*.7;const a=R()*TAU,d=R()*650;hz(P.x+Math.cos(a)*d,P.y+Math.sin(a)*d,1.3,85,35,'m')}
+if(ty=='tornado'&&TN){TN.a+=(R()-.5)*dt*2;TN.x+=Math.cos(TN.a)*110*dt;TN.y+=Math.sin(TN.a)*110*dt;if(R()<.6)PT.push({x:TN.x+(R()-.5)*60,y:TN.y,vx:(R()-.5)*200,vy:-120-R()*100,l:.8,m:1,c:'#8a7a60',r:2+R()*2});
+for(const o of [P,...RV]){if(o===P&&P.hid)continue;const dx=TN.x-o.x,dy=TN.y-o.y,d=Math.hypot(dx,dy)||1;if(d<260){const f=(1-d/260)*190;o.x+=dx/d*f*dt;o.y+=dy/d*f*dt;if(d<80){if(o===P){if(P.inv<=0)P.hp-=10*dt*(P.aura>0?.5:1)}else{o.hp-=12*dt;if(o.hp<=0)hit(o,0,0,0,0,1)}}}}}
+if(DZ.t<=0){const b=RB[DZ.ty]||0;if(b){gain(b,P.x,P.y);toast('You survived the '+DN[DZ.ty]+'! Bonus XP')}DZ=null;TN=null;VC=null}}
+let go=false,pk=0,pko=0,fc=0,qf=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function label(px,py,s,c){x.font='bold 12px "Trebuchet MS",sans-serif';x.textAlign='center';x.lineWidth=3;x.strokeStyle='rgba(0,0,0,.65)';x.strokeText(s,px-cx,py-cy);x.fillStyle=c;x.fillText(s,px-cx,py-cy)}
+function st(tr,v,lv){const k=T[tr],a=VR[tr][v];return{hp:Math.round(k.hp*(1+.012*(lv-1))*a.hp),sp:Math.round(k.sp*a.sp),dm:Math.round((10+6*tr)*(1+.01*lv)*a.dm),xp:(XM[tr]*a.xp).toFixed(2),sz:k.s}}
+function cards(el,tr,cur,lv,cb){el.innerHTML='';VR[tr].forEach((a,i)=>{const s=st(tr,i,lv),d=document.createElement('button');d.className='dc'+(i==cur?' on':'');d.innerHTML='<i style="background:'+a.c+';border-color:'+a.d+'"></i><b>'+a.n+'</b><span>Health '+s.hp+'</span><span>Speed '+s.sp+'</span><span>Bite '+s.dm+'</span><span>XP gain x'+s.xp+'</span><span>Size '+s.sz.toFixed(2)+'</span>'+(i==cur&&lv>1?'<em>Current</em>':'');d.onclick=()=>cb(i);el.appendChild(d)})}
+function showMenu(){refreshRejoin();cards($('mc'),0,P.v,1,i=>{P.v=i;showMenu()})}
+$('pl').onclick=()=>{P.name=($('nm').value.trim()||'Dino').slice(0,14);P.hp=mh();go=true;$('menu').hidden=true};
+function openPick(){if(AG){P.hp=mh();pk=0;pko=0;toast('Auto grind kept your current dinosaur.');return}$('pt').textContent=pk==2?'Evolved to Tier '+(P.tier+1)+'! Choose your dinosaur':'Level '+P.lv+': choose your dinosaur';cards($('pcs'),P.tier,P.v,P.lv,i=>{P.v=i;P.hp=mh();pk=0;pko=0;$('pick').hidden=true});$('pick').hidden=false}
+function board(){const a=[{n:P.name||'You',l:P.lv,x:P.xp,me:1},...(MP?RP.map(o=>({n:o.n,l:o.lv,x:o.xp})):RV.filter(r=>!r.boss).map(r=>({n:r.nm,l:r.lv,x:0})))].sort((a,b)=>b.l-a.l||b.x-a.x),top=a.slice(0,5),mi=a.findIndex(o=>o.me);if(mi>4)top.push(a[mi]);$('lb').innerHTML='<b>Leaderboard'+(MP?' · '+LCODE+' ('+(RP.length+1)+')':'')+'</b>'+top.map(o=>'<div class="lr'+(o.me?' me':'')+'"><span>'+(a.indexOf(o)+1)+'. '+esc(o.n)+'</span><span>Lv '+o.l+'</span></div>').join('')}
+showMenu();
+const TCH=()=>document.body.classList.contains('tch');
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('tch');
+addEventListener('touchstart',()=>document.body.classList.add('tch'),{once:true,passive:true});
+const JV={on:false,x:0,y:0};let jp=null,jo=null;const jz=$('jz'),jb=$('jb'),jk=$('jk');
+jz.addEventListener('pointerdown',e=>{jp=e.pointerId;jo={x:e.clientX,y:e.clientY};jz.setPointerCapture(e.pointerId);jb.style.display='block';jb.style.left=(jo.x-50)+'px';jb.style.top=(jo.y-50)+'px';jk.style.transform='translate(0,0)';e.preventDefault()});
+jz.addEventListener('pointermove',e=>{if(e.pointerId!==jp)return;const dx=e.clientX-jo.x,dy=e.clientY-jo.y,d=Math.hypot(dx,dy)||1,m=Math.min(d,45);jk.style.transform='translate('+dx/d*m+'px,'+dy/d*m+'px)';JV.on=d>12;JV.x=dx/d;JV.y=dy/d});
+const je=e=>{if(e.pointerId!==jp)return;jp=null;JV.on=false;jb.style.display='none'};jz.addEventListener('pointerup',je);jz.addEventListener('pointercancel',je);
+const LB=['Dash','Whip','Roar','Rage','Stomp','Aura'],KS=[' ','q','e','r','z','x'],TBS=[];
+[...KS.map((k,i)=>[k,LB[i],'']),['h','Hide','hd'],['f','Bite','big']].forEach(([k,l,c],bi)=>{const b=document.createElement('div');b.className='tb '+c;b.textContent=l;if(c=='hd')b.style.visibility='hidden';const dn=e=>{K[k]=1;if(bi<6&&P.tier<AU[bi])toast(AN[bi].split(' [')[0]+' unlocks at Tier '+(AU[bi]+1)+' (level '+TL[AU[bi]]+')');b.classList.add('pr');e.preventDefault()},rl=()=>{K[k]=0;b.classList.remove('pr')};b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',rl);b.addEventListener('pointercancel',rl);b.addEventListener('pointerleave',rl);b.addEventListener('contextmenu',e=>e.preventDefault());$('tc').appendChild(b);TBS.push(b)});
+function tb(){KS.forEach((k,i)=>{const b=TBS[i],lk=P.tier<AU[i],s=!lk&&P.cd[i]>0?String(Math.ceil(P.cd[i])):LB[i];b.classList.toggle('lk',lk);if(b.textContent!==s)b.textContent=s});const h=TBS[6],s=P.hid?'Leave':'Hide';h.style.visibility=P.nh||P.hid?'visible':'hidden';if(h.textContent!==s)h.textContent=s}
+const IT=[],IX=[['Mushroom',22],['Fossil',45],['Crystal',110]],IK=[[0,0,1],[1,1,2],[2,2,0],[0,0,0,2],[2,2,1]],LZ=[];let VC=null;
+function pushOut(e,er){let h=false;for(const a of [TR,RK])for(const o of a){const rr=(a===TR?11:13)*o.s+er,dx=e.x-o.x,dy=e.y-o.y,d2=dx*dx+dy*dy;if(d2<rr*rr){const d=Math.sqrt(d2)||1;e.x=o.x+dx/d*rr;e.y=o.y+dy/d*rr;h=true}}
+for(const z of LZ){if(z.r<=0)continue;const rr=z.r+er,dx=e.x-z.x,dy=e.y-z.y,d2=dx*dx+dy*dy;if(d2<rr*rr){const d=Math.sqrt(d2)||1;e.x=z.x+dx/d*rr;e.y=z.y+dy/d*rr;h=true}}return h}
+function erupt(){const a0=R()*TAU;VC={x:P.x+Math.cos(a0)*1000,y:P.y+Math.sin(a0)*1000};sh=12;for(let i=0;i<6;i++){const mr=140+R()*130;let px=VC.x+(R()-.5)*1400,py=VC.y+(R()-.5)*1400;const dd=Math.hypot(px-P.x,py-P.y);if(dd<mr+170){const a=Math.atan2(py-P.y,px-P.x);px=P.x+Math.cos(a)*(mr+170);py=P.y+Math.sin(a)*(mr+170)}LZ.push({x:px,y:py,mr,a:-R()*6,r:0,h:1})}}
+function lava(dt){for(let i=LZ.length-1;i>=0;i--){const z=LZ[i];z.a+=dt;const a=z.a;z.r=a<0?0:a<10?z.mr*Math.sin(a/10*1.5708):a<30?z.mr:a<38?z.mr*(1-(a-30)/8):0;z.h=a<30?1:Math.max(0,1-(a-30)/8);if(a>=38)LZ.splice(i,1)}
+for(const z of LZ)if(z.r>0&&z.h>.3&&P.aura<=0&&Math.hypot(P.x-z.x,P.y-z.y)<z.r+10*T[P.tier].s+14)P.hp-=3*dt}
+function lavaDraw(){if(VC){const sx=VC.x-cx,sy=VC.y-cy;if(sx>-300&&sx<W+300&&sy>-300&&sy<H+300){x.fillStyle='#3a2a28';x.beginPath();x.moveTo(sx-130,sy+60);x.lineTo(sx-30,sy-90);x.lineTo(sx+30,sy-90);x.lineTo(sx+130,sy+60);x.fill();x.fillStyle='#ff7a2a';x.beginPath();x.ellipse(sx,sy-90,34,9,0,0,TAU);x.fill()}}
+for(const z of LZ){if(z.r<=1)continue;const sx=z.x-cx,sy=z.y-cy;if(sx<-z.r-60||sx>W+z.r+60||sy<-z.r-60||sy>H+z.r+60)continue;const h=z.h;x.fillStyle='rgba(255,90,20,'+(.25*h)+')';x.beginPath();x.arc(sx,sy,z.r+14,0,TAU);x.fill();x.beginPath();for(let i=0;i<=24;i++){const a=i/24*TAU,rr=z.r*(1+.03*Math.sin(t*3+i*1.7)),qx=sx+Math.cos(a)*rr,qy=sy+Math.sin(a)*rr;i?x.lineTo(qx,qy):x.moveTo(qx,qy)}x.closePath();const g=x.createRadialGradient(sx,sy,z.r*.1,sx,sy,z.r);g.addColorStop(0,h>.5?'#ffd23a':'#4a3a36');g.addColorStop(.6,h>.5?'#ff6a1a':'#3a2c2c');g.addColorStop(1,h>.5?'#a6280f':'#2a1f1f');x.fillStyle=g;x.fill()}}
+function item(o){const sx=o.x-cx,sy=o.y-cy+Math.sin(t*2+o.p)*1.5;x.save();x.translate(sx,sy);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,9,9,3,0,0,TAU);x.fill();
+if(o.k==0){const g=.5+.3*Math.sin(t*3+o.p);x.fillStyle='rgba(120,220,255,'+g*.4+')';x.beginPath();x.arc(0,-3,15,0,TAU);x.fill();x.fillStyle='#e8e4d4';x.fillRect(-2,-2,4,10);x.fillStyle='#4aa3df';x.beginPath();x.ellipse(0,-3,9,6,0,Math.PI,TAU);x.fill();x.fillStyle='#d8f4ff';[[-4,-6],[2,-8],[5,-5]].forEach(q=>{x.beginPath();x.arc(q[0],q[1],1.4,0,TAU);x.fill()})}
+else if(o.k==1){x.rotate(-.5);x.fillStyle='#ebe3cc';x.fillRect(-9,-2,18,4);[[-9,-3],[-9,3],[9,-3],[9,3]].forEach(q=>{x.beginPath();x.arc(q[0],q[1],3.2,0,TAU);x.fill()})}
+else if(o.k==2){const g=.45+.3*Math.sin(t*4+o.p);x.fillStyle='rgba(190,120,255,'+g*.45+')';x.beginPath();x.arc(0,-4,18,0,TAU);x.fill();x.fillStyle='#b884ff';x.beginPath();x.moveTo(0,-16);x.lineTo(8,-4);x.lineTo(0,8);x.lineTo(-8,-4);x.fill();x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.moveTo(0,-16);x.lineTo(-8,-4);x.lineTo(-1,-3);x.fill();x.fillStyle='#8b5fd6';x.beginPath();x.moveTo(8,-4);x.lineTo(14,2);x.lineTo(8,8);x.lineTo(0,8);x.fill()}
+else{x.fillStyle='#c9764a';x.beginPath();x.ellipse(0,-2,10,7,-.3,0,TAU);x.fill();x.fillStyle='#e89a6a';x.beginPath();x.ellipse(-2,-4,5,3,-.3,0,TAU);x.fill();x.fillStyle='#ebe3cc';x.fillRect(8,0,8,3);x.beginPath();x.arc(16,1.5,3,0,TAU);x.fill()}x.restore()}
+function rEval(r,dt){r.ft-=dt;if(r.fr)r.frt-=dt;if(r.ft>0)return;r.ft=.7+R()*.5;
+if(r.fo&&(!RV.includes(r.fo)||Math.hypot(r.fo.x-r.x,r.fo.y-r.y)>380))r.fo=null;
+if(r.fr&&(r.frt<=0||!RV.includes(r.fr)))r.fr=null;
+if(r.fb&&(r.fb.n<=0||!B.includes(r.fb)))r.fb=null;
+if(!r.fo&&!r.fr&&r.ag){let bd=260,bo=null;for(const o of RV)if(o!==r&&!o.boss&&o.tier<=r.tier){const dd=Math.hypot(o.x-r.x,o.y-r.y);if(dd<bd){bd=dd;bo=o}}r.fo=bo}
+if(!r.fo&&!r.fr&&!r.fb){let bd=380,bb=null;for(const b of B)if(b.n>0){const dd=Math.hypot(b.x-r.x,b.y-r.y);if(dd<bd){bd=dd;bb=b}}r.fb=bb}}
+function npcHit(a,b){b.hp-=7+4*a.tier;b.kx+=Math.sign(b.x-a.x)*120;b.ky+=Math.sign(b.y-a.y)*60;burst(b.x,b.y,'#b33',5,80);
+if(b.tier>=a.tier){b.fo=a;b.fr=null}else{b.fr=a;b.frt=5;b.fo=null}
+if(b.hp<=0&&RV.includes(b)){RV.splice(RV.indexOf(b),1);IT.push({x:b.x,y:b.y,k:3,k0:3,xp:25*(b.tier+1),p:R()*6,rt:0,life:30,ch:Math.floor(b.x/CS)+','+Math.floor(b.y/CS)});burst(b.x,b.y,'#e8dcc0',12,120);a.fo=null;a.hp=Math.min(a.mhp,a.hp+a.mhp*.3);setTimeout(()=>RV.push(mkR()),8000)}}
+let MP=0,PEER=null,CONS=[],HC=null,MYID='',RP=[],ns=0,LCODE='',nacc=0;
+const pname=()=>($('nm').value.trim()||'Dino').slice(0,14),num=(v,a,b)=>Math.max(a,Math.min(b,+v||0));
+function snap(){return{id:MYID,n:P.name,x:Math.round(P.x),y:Math.round(P.y),fx:P.fx,tier:P.tier,v:P.v,lv:P.lv,xp:Math.floor(P.xp),hp:Math.round(P.hp),mh:mh(),jaw:+P.jaw.toFixed(2),hid:P.hid?1:0,sk:P.sk|0,nc:P.nc|0,vp:vip()?1:0}}
+const cs=o=>({id:o.id,n:o.n,x:Math.round(o.tx),y:Math.round(o.ty),fx:o.fx,tier:o.tier,v:o.v,lv:o.lv,xp:o.xp,hp:o.hp,mh:o.mhp,jaw:o.jaw,hid:o.hid,sk:o.sk,nc:o.nc,vp:o.vp});
+function upd(s){if(!s||s.id==null)return;let o=RP.find(q=>q.id==s.id);if(!o){o={id:s.id,x:num(s.x,-1e7,1e7),y:num(s.y,-1e7,1e7),ph:0,mv:0,dh:-1};RP.push(o)}Object.assign(o,{n:String(s.n||'Dino').slice(0,14),tx:num(s.x,-1e7,1e7),ty:num(s.y,-1e7,1e7),fx:s.fx<0?-1:1,tier:num(s.tier,0,4)|0,v:num(s.v,0,4)|0,lv:num(s.lv,1,100)|0,xp:num(s.xp,0,1e7),hp:num(s.hp,0,1e5),mhp:num(s.mh,1,1e5),jaw:num(s.jaw,0,1),hid:s.hid?1:0,sk:num(s.sk,0,3)|0,nc:num(s.nc,0,2)|0,vp:s.vp?1:0,seen:t})}
+function netSend(m){if(HC)HC.send(m);else{const c=CONS.find(x=>x.pid==m.to);if(c&&c.open)c.send(m)}}
+function gotMsg(m){if(!m)return;if(m.t=='p'&&Array.isArray(m.l)){for(const s of m.l)if(s.id!=MYID)upd(s);syncBoss(m.b)}
+else if(m.t=='h'){if(go&&!pk&&!qf&&P.inv<=0&&P.dash<=0){P.hp-=num(m.d,0,90)*(P.aura>0?.5:1);P.inv=.3;P.lh=m.from;P.lht=t;P.x+=Math.sign(P.x-num(m.fx,-1e7,1e7))*20;burst(P.x,P.y,'#c33',6,100)}}
+else if(m.t=='z'){hz(num(m.x,-1e7,1e7),num(m.y,-1e7,1e7),1.2,num(m.r,0,400),35,'s')}else if(m.t=='br'){bossReward(num(m.s,0,1),num(m.need,0,1),num(m.x,-1e7,1e7),num(m.y,-1e7,1e7))}else if(m.t=='k'){gain(Math.floor(num(m.vx,0,1e7)*.25)+50,P.x,P.y);toast('You defeated a player!')}}
+function hostMsg(c,m){if(!m)return;if(m.t=='hi'){if(c.pid)return;if(CONS.length>=11){c.send({t:'full'});setTimeout(()=>c.close(),400);return}c.pid='c'+(++ns);CONS.push(c);c.send({t:'w',id:c.pid,seed:SEED,spx:SP.x,spy:SP.y})}else if(!c.pid)return;else if(m.t=='s'){if(m.s)m.s.id=c.pid;upd(m.s)}else if(m.t=='bd'){bossHit(c.pid,m.d)}else if(m.to){if(m.to=='H')gotMsg(m);else{const d=CONS.find(q=>q.pid==m.to);if(d&&d.open)d.send(m)}}}
+function hostGame(cb){if(typeof Peer==='undefined'){cb('Multiplayer library could not load. Check your connection.');return}
+const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(R()*32)]).join('');LCODE=code;let done=0;PEER=new Peer('dinoisland-'+code);
+PEER.on('open',()=>{MP=1;MYID='H';done=1;cb(null,code)});
+PEER.on('error',e=>{if(e.type=='unavailable-id'){PEER.destroy();hostGame(cb)}else if(!done){done=1;cb('Could not create lobby ('+e.type+')')}});
+PEER.on('connection',c=>{c.on('data',m=>hostMsg(c,m));c.on('close',()=>{CONS=CONS.filter(q=>q!==c);RP=RP.filter(o=>o.id!=c.pid)})})}
+function joinGame(code,cb){if(typeof Peer==='undefined'){cb('Multiplayer library could not load. Check your connection.');return}
+let done=0;const fin=e=>{if(!done){done=1;cb(e)}};PEER=new Peer();
+PEER.on('open',()=>{const c=PEER.connect('dinoisland-'+code);
+c.on('open',()=>{HC=c;c.send({t:'hi'})});
+c.on('data',m=>{if(m&&m.t=='w'&&!MP){MYID=m.id;SEED=num(m.seed,0,1e6)|0;SP.x=num(m.spx,-1e7,1e7);SP.y=num(m.spy,-1e7,1e7);MP=1;LCODE=code;fin(null)}else gotMsg(m)});
+c.on('close',()=>{if(MP){MP=0;HC=null;RP=[];toast('Lobby closed. You are playing solo now.')}});
+setTimeout(()=>fin('Could not find that lobby'),9000)});
+PEER.on('error',e=>fin(e.type=='peer-unavailable'?'Lobby not found':'Could not join ('+e.type+')'))}
+function pvp(px,py,rad,dmg,once){if(!MP)return;for(const o of RP){if(o.hid||(once&&o.dh===P.did))continue;if(Math.hypot(o.x-px,o.y-py)<rad+14*T[o.tier].s){if(once)o.dh=P.did;netSend({t:'h',to:o.id,d:dmg,fx:P.x,from:MYID})}}}
+function netTick(dt){if(!MP)return;for(const o of RP){const k=Math.min(1,dt*12);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k;o.mv=Math.min(1,Math.hypot(o.tx-o.x,o.ty-o.y)/5);o.ph+=dt*(5+o.mv*9)*(o.mv>.05?1:0)}
+RP=RP.filter(o=>t-o.seen<6);nacc+=dt;if(nacc<.1)return;nacc=0;
+if(HC){if(HC.open)HC.send({t:'s',s:snap()})}else if(CONS.length){const l=[snap(),...RP.map(cs)],bs=bossSnap();for(const c of CONS)if(c.open)c.send({t:'p',l,b:bs})}}
+$('ph').onclick=()=>{$('ms').textContent='Creating lobby...';hostGame((err,code)=>{if(err){$('ms').textContent=err;return}newWorld(Math.floor(R()*9000)+1,SP.x,SP.y);P.name=pname();P.hp=mh();go=true;$('menu').hidden=true;toast('Lobby code: '+code+'. Share it with friends!')})};
+$('pj').onclick=()=>{const c=$('jc').value.trim().toUpperCase();if(c.length<5){$('ms').textContent='Enter the 5-character lobby code';return}$('ms').textContent='Joining...';joinGame(c,err=>{if(err){$('ms').textContent=err;return}newWorld(SEED,SP.x,SP.y);P.name=pname();P.hp=mh();go=true;$('menu').hidden=true;toast('Joined lobby '+c)})};
+function askMenu(on){qf=on?1:0;$('qm').hidden=!on;if(on)for(const k in K)K[k]=0}
+function toMenu(){postScore(1);rememberSrv();AG=0;askMenu(0);MP=0;HC=null;CONS=[];RP=[];LCODE='';if(PEER){try{PEER.destroy()}catch(e){}PEER=null}
+Object.assign(P,{xp:0,lv:1,tier:0,v:0,buff:0,aura:0,mag:0,hid:null,lh:null,cd:[0,0,0,0,0,0]});P.hp=mh();newWorld();go=false;HS=0;pk=0;pko=0;$('menu').hidden=false;$('pick').hidden=true;$('ms').textContent='';showMenu()}
+$('mb').onclick=()=>{if(go&&!pk)askMenu(!qf)};$('qy').onclick=toMenu;$('qn').onclick=()=>askMenu(0);
+const acc=c=>{c.on('data',m=>hostMsg(c,m));c.on('close',()=>{CONS=CONS.filter(q=>q!==c);RP=RP.filter(o=>o.id!=c.pid)})};
+function playPublic(cb,only){if(typeof Peer==='undefined'){cb('Multiplayer library could not load. Check your connection.');return}
+let done=0;const fin=e=>{if(!done){done=1;cb(e)}};
+const attempt=slot=>{if(done)return;if(slot>20){fin('All public servers are busy. Try again soon.');return}
+const pe=new Peer();let tm=null;
+const nxt=(why)=>{clearTimeout(tm);try{pe.destroy()}catch(e){}if(only)fin(why||'Could not reach that server');else attempt(slot+1)};
+const becomeHost=()=>{clearTimeout(tm);try{pe.destroy()}catch(e){}const h=new Peer('dinopub-'+slot);let ok=0;
+h.on('open',()=>{ok=1;PEER=h;MP=1;MYID='H';HC=null;LCODE='Public '+slot;fin(null)});
+h.on('error',e=>{if(!ok){try{h.destroy()}catch(x){}if(e.type=='unavailable-id')attempt(slot);else fin('Could not start online play ('+e.type+')')}});
+h.on('connection',acc)};
+pe.on('open',()=>{const c=pe.connect('dinopub-'+slot);
+c.on('open',()=>{c.send({t:'hi'})});
+c.on('data',m=>{if(!m)return;if(m.t=='w'&&!MP&&!done){clearTimeout(tm);PEER=pe;HC=c;MYID=m.id;SEED=num(m.seed,0,1e6)|0;SP.x=num(m.spx,-1e7,1e7);SP.y=num(m.spy,-1e7,1e7);MP=1;LCODE='Public '+slot;fin(null)}else if(m.t=='full'){if(!MP)nxt('That server is full')}else if(MP)gotMsg(m)});
+c.on('close',()=>{if(MP&&HC===c){MP=0;HC=null;RP=[];toast('Server closed. Press M, then Play online to join another.')}});
+tm=setTimeout(()=>{if(!done&&!MP)nxt()},7000)});
+pe.on('error',e=>{if(done||(MP&&PEER===pe))return;if(e.type=='peer-unavailable'){if(only){try{pe.destroy()}catch(x){}fin('That server has closed')}else becomeHost()}else if(e.type=='network'||e.type=='server-error'||e.type=='socket-error')fin('Could not reach the matchmaking service ('+e.type+')');else nxt()})};
+attempt(only||1)}
+$('po').onclick=()=>{$('ms').textContent='Finding a public server...';playPublic(err=>{if(err){$('ms').textContent=err;return}if(HC)newWorld(SEED,SP.x,SP.y);else newWorld(Math.floor(R()*9000)+1,SP.x,SP.y);P.name=pname();P.hp=mh();go=true;$('menu').hidden=true;toast('Joined '+LCODE+(HC?'':' (you started this server)'))})};
+const SKN=[null,{c:'#2b2b33',d:'#111116'},{c:'#bfe6f5',d:'#6fa8c4'},{c:'#39ff88',d:'#12a85a'}];
+const ncol=i=>i==2?'hsl('+((t*120)%360|0)+',90%,65%)':i==1?'#ffc400':'#ffe08a';
+let own=[],eq={sk:0,nc:0,tr:0},UID='',best={xp:0,lv:1},lastPost=0,lbs='';
+try{own=JSON.parse(localStorage.getItem('dino_own')||'[]');eq=Object.assign(eq,JSON.parse(localStorage.getItem('dino_eq')||'{}'));best=JSON.parse(localStorage.getItem('dino_best')||'{"xp":0,"lv":1}');UID=localStorage.getItem('dino_uid')||'';if(!UID){UID=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.floor(R()*1e9);localStorage.setItem('dino_uid',UID)}}catch(e){UID=UID||String(Date.now())+Math.floor(R()*1e9)}
+const sav=()=>{try{localStorage.setItem('dino_own',JSON.stringify(own));localStorage.setItem('dino_eq',JSON.stringify(eq))}catch(e){}};
+function applyEq(){P.sk=eq.sk;P.nc=eq.nc;P.tr=eq.tr}applyEq();
+function postScore(f){if(P.xp>best.xp){best={xp:Math.floor(P.xp),lv:P.lv};try{localStorage.setItem('dino_best',JSON.stringify(best))}catch(e){}}
+if(!P.name||best.xp<50)return;const n=Date.now();if(!f&&n-lastPost<30000)return;lastPost=n;
+try{fetch(CFG.api+'/leaderboard',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:UID,name:P.name,lv:best.lv,xp:best.xp}),keepalive:true}).then(r=>{lbs=r.ok?'score synced':'sync failed ('+r.status+')'}).catch(()=>{lbs='sync failed'})}catch(e){}}
+addEventListener('pagehide',()=>{postScore(1);rememberSrv()});
+function loadLb(){const el=$('lbl');el.textContent='Loading...';$('lbm').textContent='Your best: Level '+best.lv+' · '+best.xp+' XP'+(lbs?' · '+lbs:'');const me=$('nm').value.trim();
+fetch(CFG.api+'/leaderboard').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(a=>{if(!Array.isArray(a))throw 0;el.innerHTML=a.length?'<table class="lbt"><tr><th>#</th><th>Player</th><th>Level</th><th>Best XP</th></tr>'+a.slice(0,50).map((e,i)=>'<tr'+(me&&e.name==me?' class="me"':'')+'><td>'+(i+1)+'</td><td>'+esc(e.name)+'</td><td>'+(e.lv|0)+'</td><td>'+(e.xp|0)+'</td></tr>').join('')+'</table>':'No scores yet. Be the first!'}).catch(e=>{el.textContent=e==404?'The leaderboard server is not set up on this site yet (error 404). The site owner needs to deploy its functions folder.':'The online leaderboard is not available right now.'+(e?' (error '+e+')':'')})}
+const KN={skin:'sk',name:'nc',trail:'tr'};
+function shopOld(){const el=$('sh');el.innerHTML='';[...CFG.shop].sort((a,b)=>(b.type=='boost')-(a.type=='boost')).forEach(it=>{const d=document.createElement('div');d.className='dc';const has=it.type!='boost'&&own.includes(it.id),k=KN[it.type],on=has&&eq[k]==it.v;
+const col=it.type=='skin'?SKN[it.v].c:it.type=='trail'?'#ff8a2b':it.v==2?'linear-gradient(90deg,red,orange,yellow,green,blue,violet)':'#ffc400';
+d.innerHTML='<i style="background:'+col+'"></i><b>'+esc(it.n)+'</b><span>'+esc(it.d)+'</span><span class="st">'+stat(it)+'</span>';
+const b=document.createElement('button');b.className='bt';
+if(has){b.textContent=on?'Unequip':'Equip';b.onclick=()=>{eq[k]=on?0:it.v;sav();applyEq();shop()}}
+else if(it.link){b.textContent='Buy '+it.price;b.onclick=()=>{window.open(it.link+(it.link.includes('?')?'&':'?')+'client_reference_id='+it.id,'_blank')}}
+else{b.textContent=it.price+' · Coming soon';b.disabled=true}
+d.appendChild(b);el.appendChild(d)})}
+document.querySelectorAll('.tab[data-t]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab[data-t]').forEach(q=>q.classList.toggle('on',q==b));['tp','tl','tsh','tac'].forEach(i=>$(i).hidden=i!=b.dataset.t);if(b.dataset.t=='tl')loadLb();if(b.dataset.t=='tac')acct();if(b.dataset.t=='tsh')shop()});
+$('lbr').onclick=loadLb;
+(function(){const sid=new URLSearchParams(location.search).get('session_id');if(!sid)return;api('verify?session_id='+encodeURIComponent(sid)).then(j=>{if(j.paid&&!j.mismatch){setEnt(j.ent);shop();toast(j.pending?'Payment received! Create an account to activate it.':'Purchase confirmed!');history.replaceState(null,'',location.pathname)}else toast('Could not confirm that purchase.')}).catch(()=>toast('Could not confirm that purchase.'))})();
+let ent={own:[],xp:0,vip:0,rev:0,up:{}},dmsg='';
+try{ent=Object.assign(ent,JSON.parse(localStorage.getItem('dino_ent')||'{}'));own=ent.own||[]}catch(e){}
+const vip=()=>ent.vip>Date.now(),xpm=()=>(vip()?1.5:1)*(ent.xp>Date.now()?2:1)*(1+.15*upl('gro'));
+function api(p,o){return fetch(CFG.api+'/'+p+(p.includes('?')?'&':'?')+'uid='+encodeURIComponent(UID),o).then(r=>r.json())}
+function setEnt(e){if(!e)return;ent={own:e.own||[],xp:e.xp||0,vip:e.vip||0,rev:e.rev||0,up:e.up||{}};own=ent.own;try{localStorage.setItem('dino_ent',JSON.stringify(ent))}catch(x){}}
+const stat=it=>{const n=Date.now();if(it.id.startsWith('xp2')&&ent.xp>n)return 'Active · '+Math.ceil((ent.xp-n)/60000)+' min left';if(it.id=='vip_30d'&&ent.vip>n)return 'Active · '+Math.ceil((ent.vip-n)/864e5)+' days left';if(it.id=='revive3'&&ent.rev>0)return 'You have '+ent.rev;return ''};
+function dk(){if(ent.rev>0){ent.rev--;setEnt(ent);api('verify?action=use_revive',{method:'POST'}).catch(()=>{});dmsg='Second Chance saved your XP ('+ent.rev+' left).';return 1}if(vip()){dmsg='VIP: you lost only a quarter of your XP.';return .75}dmsg='You lost half your XP.';return .5}
+$('rb').onclick=()=>{const c=$('rc').value.trim();if(c.length<8)return;UID=c;try{localStorage.setItem('dino_uid',c)}catch(e){}api('verify').then(j=>{setEnt(j.ent);shop();toast('Purchases restored.')}).catch(()=>toast('Could not restore purchases.'))};
+api('verify').then(j=>{if(j.ent)setEnt(j.ent)}).catch(()=>{});
+let HS=0;const upl=k=>(ent.up&&ent.up[k])|0;
+function headStart(){const L=[1,5,10,20][upl('start')];if(L>1&&P.lv<L){P.xp=Math.max(P.xp,LX[L]);P.lv=L;P.tier=tf(P.xp);P.hp=mh();toast('Head Start: you begin at level '+L+'!')}}
+function shop(){const el=$('sh');el.innerHTML='';$('shm').textContent=ACCT?'Signed in as '+ACCT:'You are playing as a guest. Create a free account in the Account tab to buy items and keep them on every device.';
+const buy=(b,it,label)=>{if(it.link&&!ACCT){b.textContent='Create an account to buy';b.onclick=()=>{$('am').textContent='Create a free account or sign in first. Then you can buy in the Shop.';document.querySelector('.tab[data-t="tac"]').click()}}else if(it.link){b.textContent=label+(it.price?' '+it.price:'');b.onclick=()=>{window.open(it.link+(it.link.includes('?')?'&':'?')+'client_reference_id='+encodeURIComponent(it.id+'__'+UID.replace(/[^A-Za-z0-9_-]/g,'')),'_blank');watchBuy()}}else{b.textContent=it.price+' · Coming soon';b.disabled=true}};
+el.insertAdjacentHTML('beforeend','<div class="sub" style="flex-basis:100%;text-align:left">Permanent upgrades (buy up to 3 times each)</div>');
+CFG.lines.forEach(L=>{const cur=upl(L.k),d=document.createElement('div');d.className='dc';
+d.innerHTML='<b>'+esc(L.n)+'</b><span>'+esc(L.d)+'</span><span>'+L.eff.map((q,i)=>i<cur?'●':'○').join(' ')+'</span><span class="st">'+(cur?esc(L.eff[cur-1])+' active':'Not owned yet')+'</span>';
+const b=document.createElement('button');b.className='bt';
+if(cur>=L.eff.length){b.textContent='Maxed out';b.disabled=true}else buy(b,{id:L.k,price:L.price,link:L.link},'Buy tier '+(cur+1)+' of '+L.eff.length+': '+L.eff[cur]);
+d.appendChild(b);el.appendChild(d)});
+el.insertAdjacentHTML('beforeend','<div class="sub" style="flex-basis:100%;text-align:left">Boosts</div>');
+CFG.shop.forEach(it=>{const d=document.createElement('div');d.className='dc';d.innerHTML='<b>'+esc(it.n)+'</b><span>'+esc(it.d)+'</span><span class="st">'+stat(it)+'</span>';const b=document.createElement('button');b.className='bt';buy(b,it,'Buy');d.appendChild(b);el.appendChild(d)})}
+const mmc=$('mm'),mmx=mmc.getContext('2d');
+function miniMap(){const S=130,c=S/2,RR=1400,sc=c/RR,g=250;mmx.clearRect(0,0,S,S);mmx.save();mmx.beginPath();mmx.arc(c,c,c-1,0,TAU);mmx.clip();
+const i0=Math.floor((P.x-RR)/g),i1=Math.floor((P.x+RR)/g),j0=Math.floor((P.y-RR)/g),j1=Math.floor((P.y+RR)/g);
+for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){mmx.fillStyle=BI[biome(i*g+g/2,j*g+g/2)].c;mmx.fillRect(c+(i*g-P.x)*sc,c+(j*g-P.y)*sc,g*sc+1,g*sc+1)}
+mmx.fillStyle='#ff6a1a';for(const z of LZ){if(z.r<=1)continue;mmx.beginPath();mmx.arc(c+(z.x-P.x)*sc,c+(z.y-P.y)*sc,z.r*sc,0,TAU);mmx.fill()}
+mmx.font='9px sans-serif';mmx.textAlign='center';
+if(MP)for(const o of RP){if(o.hid)continue;let dx=(o.x-P.x)*sc,dy=(o.y-P.y)*sc;const d=Math.hypot(dx,dy),edge=d>c-8;if(edge){dx=dx/d*(c-8);dy=dy/d*(c-8)}mmx.globalAlpha=edge?.7:1;mmx.fillStyle='#4fc3ff';mmx.strokeStyle='#fff';mmx.lineWidth=1;mmx.beginPath();mmx.arc(c+dx,c+dy,edge?3:4,0,TAU);mmx.fill();mmx.stroke();mmx.globalAlpha=1;if(!edge){mmx.fillStyle='#fff';mmx.fillText(o.n,c+dx,c+dy-6)}}
+const bsx=RV.find(r=>r.boss);if(bsx){let dx=(bsx.x-P.x)*sc,dy=(bsx.y-P.y)*sc;const d=Math.hypot(dx,dy);if(d>c-8){dx=dx/d*(c-8);dy=dy/d*(c-8)}mmx.fillStyle='#ff3b30';mmx.beginPath();mmx.arc(c+dx,c+dy,5,0,TAU);mmx.fill();mmx.fillStyle='#fff';mmx.fillText('!',c+dx,c+dy+3)}
+mmx.fillStyle='#fff';mmx.beginPath();mmx.moveTo(c+P.fx*6,c);mmx.lineTo(c-P.fx*4,c-4);mmx.lineTo(c-P.fx*4,c+4);mmx.fill();
+mmx.fillStyle='#fff';mmx.fillText(MP?(RP.length+1)+' online':'Solo',c,S-6);mmx.restore()}
+var lastSrv=null;
+try{lastSrv=JSON.parse(localStorage.getItem('dino_last')||'null')}catch(e){}
+function rememberSrv(){if(MP&&HC&&String(LCODE).startsWith('Public ')&&RP.length>0){lastSrv={slot:+LCODE.split(' ')[1],n:RP.length+1,t:Date.now()};try{localStorage.setItem('dino_last',JSON.stringify(lastSrv))}catch(e){}}}
+function refreshRejoin(){const b=$('pr');if(!b)return;const ok=lastSrv&&lastSrv.slot&&Date.now()-lastSrv.t<18e5;b.hidden=!ok;if(ok)b.textContent='Rejoin Public '+lastSrv.slot+' ('+lastSrv.n+' players)'}
+function clrSrv(){lastSrv=null;try{localStorage.removeItem('dino_last')}catch(e){}refreshRejoin()}
+$('pr').onclick=()=>{if(!lastSrv)return;$('ms').textContent='Rejoining Public '+lastSrv.slot+'...';playPublic(err=>{if(err){$('ms').textContent=err;if(/closed/.test(err))clrSrv();return}clrSrv();newWorld(SEED,SP.x,SP.y);P.name=pname();P.hp=mh();go=true;$('menu').hidden=true;toast('Rejoined '+LCODE)},lastSrv.slot)};
+refreshRejoin();
+const DW={rain:50,snow:50,thunder:25,tornado:12,meteor:7,volcano:3},RN={rain:'Common',snow:'Common',thunder:'Uncommon',tornado:'Rare',meteor:'Epic',volcano:'Legendary'},RB={thunder:25,tornado:70,meteor:140,volcano:300};
+function pickD(){const bi=P.bi|0,al=[...new Set([...DT[bi],'volcano'])],w=al.map(k=>DW[k]*(bi==4&&k=='volcano'?5:bi==4&&k=='meteor'?2:1));let r=R()*w.reduce((a,b)=>a+b,0);for(let i=0;i<al.length;i++){r-=w[i];if(r<=0)return al[i]}return al[0]}
+let BT=600+R()*300;const BNM=['Gorgon','Ravager','Behemoth','Doomclaw','Nightmare','Gravemaw'];
+function spawnBossOld(){const a=R()*TAU,x0=P.x+Math.cos(a)*1000,y0=P.y+Math.sin(a)*1000,hp=900+P.lv*25;RV.push({x:x0,y:y0,fx:1,tier:4,v:Math.floor(R()*5),big:1.7,boss:1,nm:'Titan '+BNM[Math.floor(R()*BNM.length)],lv:100,hp,mhp:hp,ph:0,mv:0,jaw:0,st:0,tx:x0,ty:y0,bt:0,sl:5,age:0,kx:0,ky:0,dh:-1,ct:0,al:0,ig:0,nt:0,ag:0,ft:0,fo:null,fr:null,frt:0,fb:null});sh=10;toast('A TITAN BOSS has appeared! Defeat it for huge rewards.')}
+function bossDownOld(r){const bx=r.x,by=r.y;gain(500+P.lv*30,bx,by);P.hp=mh();burst(bx,by,'#ffd34d',40,260);burst(bx,by,'#e8dcc0',20,200);ring(bx,by,200,'#ffd34d');for(let i=0;i<6;i++){const a=i/6*TAU,ix=bx+Math.cos(a)*60,iy=by+Math.sin(a)*60;IT.push({x:ix,y:iy,k:2,k0:2,xp:IX[2][1],p:R()*6,rt:0,life:60,ch:Math.floor(ix/CS)+','+Math.floor(iy/CS)})}toast('TITAN DEFEATED! Bonus XP and crystals dropped.');BT=600+R()*300}
+function bossAIold(r,dt){r.bt-=dt;r.sl-=dt;r.age+=dt;r.jaw=Math.max(0,r.jaw-dt*3);const dx=P.x-r.x,dy=P.y-r.y,d=Math.hypot(dx,dy)||1,rc=34*r.big+24*T[P.tier].s,sp=125;let mx=0,my=0;
+if(!P.hid||d<120){if(d>rc*.8){mx=dx/d;my=dy/d}else if(Math.abs(dx)>10)r.fx=dx>0?1:-1;
+if(d<rc&&r.bt<=0){r.bt=1.1;r.jaw=1;if(P.inv<=0&&P.dash<=0){P.hp-=(22+P.lv*.4)*(P.aura>0?.5:1);P.inv=.4;burst(P.x,P.y,'#c33',8,120);sh=Math.max(sh,6)}}
+if(d<300&&r.sl<=0){r.sl=7;hz(r.x,r.y,1.2,170+r.big*20,35,'s')}}
+else{const wx=r.tx-r.x,wy=r.ty-r.y,wd=Math.hypot(wx,wy)||1;if(wd<30){r.tx=r.x+R()*900-450;r.ty=r.y+R()*900-450}mx=wx/wd*.5;my=wy/wd*.5}
+if(Math.abs(mx)>.3)r.fx=mx>0?1:-1;r.x+=(mx*sp+r.kx*.25)*dt;r.y+=(my*sp+r.ky*.25)*dt;r.kx*=.88;r.ky*=.88;pushOut(r,18*r.big);
+r.mv=Math.min(1,Math.hypot(mx,my));r.ph+=dt*(4+r.mv*8)*(r.mv>.05?1:0);
+if(r.age>240||d>3500){RV.splice(RV.indexOf(r),1);toast('The Titan wandered off...');BT=600+R()*300}}
+function bossBar(){const b=RV.find(r=>r.boss);if(!b)return;const pc=Math.round(Math.min(1,(b.remote?(P.bd||0):((b.dm&&b.dm.H)||0))/b.mhp)*100),w=Math.min(420,W-40),x0=(W-w)/2,y0=TCH()?112:64;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(x0-2,y0-2,w+4,16);x.fillStyle='#c0392b';x.fillRect(x0,y0,w*Math.max(0,b.hp/b.mhp),12);x.font='bold 13px "Trebuchet MS",sans-serif';x.textAlign='center';x.fillStyle='#fff';x.fillText(b.nm+' · your damage '+pc+'% (need '+Math.round(bossMin(MP?RP.length+1:1)*100)+'%)',W/2,y0-6)}
+const AGR=.75;let AG=0,aw={x:0,y:0,t:0},agt=-1;
+function setAG(v){AG=v?1:0;toast(AG?'Auto grind ON. Move yourself to take control. XP rate '+Math.round(AGR*100)+'%.':'Auto grind off.')}
+function agl(){if(agt===AG)return;agt=AG;$('ag').textContent='Auto: '+(AG?'ON':'off')+' (G)';const m=document.querySelector('.tb.auto');if(m)m.textContent='Auto grind: '+(AG?'ON':'off')}
+function autoPilotOld(dt){const sc=T[P.tier].s,mhp=mh(),o={x:0,y:0};
+const near=(a,rad,f)=>{let b=null,bd=rad;for(const e of a){if(f&&!f(e))continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;b=e}}return b?{e:b,d:bd}:null};
+const to=(tx,ty)=>{const dx=tx-P.x,dy=ty-P.y,d=Math.hypot(dx,dy)||1;return{x:dx/d,y:dy/d}};
+const away=e=>to(P.x*2-e.x,P.y*2-e.y);
+if(P.hid){if(P.hp<mhp*.9)return o;P.hid=null}
+if(TN&&Math.hypot(TN.x-P.x,TN.y-P.y)<420)return away(TN);
+const hzd=near(HZ,170);if(hzd)return away(hzd.e);
+const boss=near(RV,650,r=>r.boss);if(boss){ability(0);return away(boss.e)}
+const hzv=BI[P.bi|0].hz*Math.max(0,1-P.tier*.25);if(hzv>.3)return to(SP.x,SP.y);
+if(P.hp<mhp*.4){const hb=near(HB,700);if(hb){if(hb.d<40*hb.e.s){P.hid=hb.e;P.x=hb.e.x;P.y=hb.e.y;P.vx=P.vy=0;return o}return to(hb.e.x,hb.e.y)}const th=near(RV,450,r=>r.tier>=P.tier);if(th){ability(0);ability(5);return away(th.e)}return o}
+const foe=near(RV,420,r=>!r.boss&&(r.tier<P.tier||(r.tier==P.tier&&P.hp>mhp*.6)));
+if(foe){const e=foe.e,d=foe.d,rc=46*sc+14*T[e.tier].s,n=RV.filter(r=>Math.hypot(r.x-P.x,r.y-P.y)<120*sc).length;
+if(d<rc)bite();if(d>170)ability(0);if(d<110*sc)ability(1);if(n>=2)ability(2);if(d<300&&P.hp>mhp*.5)ability(3);if(d<190)ability(4);if(P.hp<mhp*.6)ability(5);
+return d>rc*.8?to(e.x,e.y):o}
+let best=null;for(const f of [near(E,900,e=>e.k>=0),near(B,900,b=>b.n>0),near(IT,900,i=>i.k>=0)])if(f&&(!best||f.d<best.d))best=f;
+if(best)return to(best.e.x,best.e.y);
+aw.t-=dt;if(aw.t<=0||Math.hypot(aw.x-P.x,aw.y-P.y)<40){const a=R()*TAU;aw={x:P.x+Math.cos(a)*700,y:P.y+Math.sin(a)*700,t:6}}
+return to(aw.x,aw.y)}
+$('ag').onclick=()=>{if(go&&!pk&&!qf)setAG(!AG)};
+{const ab=document.createElement('div');ab.className='tb auto';ab.textContent='Auto grind: off';ab.addEventListener('pointerdown',e=>{if(go&&!pk&&!qf)setAG(!AG);e.preventDefault()});$('tc').appendChild(ab)}
+const bossMin=n=>n<=2?.25:n<=5?.2:.15;
+function spawnBoss(){const cs=[P,...(MP&&!HC?RP:[])],tg=cs[Math.floor(R()*cs.length)],a=R()*TAU,x0=tg.x+Math.cos(a)*1000,y0=tg.y+Math.sin(a)*1000,n=cs.length,hp=Math.round((900+P.lv*25)*(1+.6*(n-1)));
+RV.push({x:x0,y:y0,fx:1,tier:4,v:Math.floor(R()*5),big:1.7,boss:1,dm:{},nm:'Titan '+BNM[Math.floor(R()*BNM.length)],lv:100,hp,mhp:hp,ph:0,mv:0,jaw:0,st:0,tx:x0,ty:y0,bt:0,sl:5,age:0,kx:0,ky:0,dh:-1,ct:0,al:0,ig:0,nt:0,ag:0,ft:0,fo:null,fr:null,frt:0,fb:null});sh=10;
+toast('A TITAN BOSS has appeared! '+(n>1?'Deal at least '+Math.round(bossMin(n)*100)+'% of its health to earn rewards.':'Defeat it for huge rewards.'))}
+function bossHit(id,d){const b=RV.find(r=>r.boss&&!r.remote);d=num(d,0,400);if(!b||d<=0)return;b.dm[id]=(b.dm[id]||0)+Math.min(d,Math.max(0,b.hp));hit(b,d,0,0,0,1)}
+function bossDown(r){const n=MP?RP.length+1:1,need=bossMin(n);for(const id of ['H',...(MP?RP.map(o=>o.id):[])]){const s=Math.min(1,(r.dm[id]||0)/r.mhp);if(id=='H')bossReward(s,need,r.x,r.y);else netSend({t:'br',to:id,s,need,x:r.x,y:r.y})}BT=600+R()*300}
+function bossReward(s,need,bx,by){const pc=Math.round(s*100);burst(bx,by,'#ffd34d',30,240);ring(bx,by,200,'#ffd34d');
+if(s>=need){gain(500+P.lv*30,bx,by);P.hp=mh();for(let i=0;i<6;i++){const a=i/6*TAU,ix=bx+Math.cos(a)*60,iy=by+Math.sin(a)*60;IT.push({x:ix,y:iy,k:2,k0:2,xp:IX[2][1],p:R()*6,rt:0,life:60,ch:Math.floor(ix/CS)+','+Math.floor(iy/CS)})}toast('TITAN DEFEATED! You dealt '+pc+'% of the damage. Rewards earned!')}
+else toast('Titan defeated. You dealt '+pc+'% and needed '+Math.round(need*100)+'% for rewards.');P.bd=0}
+function bossSnap(){const b=RV.find(r=>r.boss&&!r.remote);return b?{x:Math.round(b.x),y:Math.round(b.y),fx:b.fx,hp:Math.round(b.hp),mh:b.mhp,nm:b.nm,v:b.v,big:b.big,jaw:+b.jaw.toFixed(2)}:null}
+function syncBoss(s){let r=RV.find(q=>q.boss&&q.remote);if(!s){if(r)RV.splice(RV.indexOf(r),1);return}
+if(!r){r={x:num(s.x,-1e7,1e7),y:num(s.y,-1e7,1e7),fx:1,tier:4,v:num(s.v,0,4)|0,big:num(s.big,1,3)||1.7,boss:1,remote:1,nm:String(s.nm||'Titan').slice(0,24),lv:100,hp:1,mhp:1,ph:0,mv:0,jaw:0,st:0,tx:0,ty:0,bt:0,sl:0,age:0,kx:0,ky:0,dh:-1,ct:0,al:0,ig:0,nt:0,ag:0,ft:0,fo:null,fr:null,frt:0,fb:null,dm:{}};RV.push(r);P.bd=0;toast('A TITAN BOSS has appeared! Work together to defeat it.')}
+r.tx=num(s.x,-1e7,1e7);r.ty=num(s.y,-1e7,1e7);r.fx=s.fx<0?-1:1;r.hp=num(s.hp,0,1e6);r.mhp=num(s.mh,1,1e6);r.jaw=num(s.jaw,0,1)}
+function bossAI(r,dt){if(r.remote){if(!MP||!HC){RV.splice(RV.indexOf(r),1);return}const dx=r.tx-r.x,dy=r.ty-r.y;r.x+=dx*Math.min(1,dt*10);r.y+=dy*Math.min(1,dt*10);r.mv=Math.min(1,Math.hypot(dx,dy)/6);r.ph+=dt*(4+r.mv*8)*(r.mv>.05?1:0);r.jaw=Math.max(0,r.jaw-dt*3);return}
+r.bt-=dt;r.sl-=dt;r.age+=dt;r.jaw=Math.max(0,r.jaw-dt*3);
+const cs=[{o:P,id:'H'},...(MP&&!HC?RP.map(o=>({o,id:o.id})):[])].filter(c=>!c.o.hid||Math.hypot(c.o.x-r.x,c.o.y-r.y)<120);
+let tg=null,bd=1e9;for(const c of cs){const d=Math.hypot(c.o.x-r.x,c.o.y-r.y);if(d<bd){bd=d;tg=c}}
+let mx=0,my=0;const sp=125;
+if(tg){const dx=tg.o.x-r.x,dy=tg.o.y-r.y,d=bd||1,rc=34*r.big+24*T[tg.o.tier].s;
+if(d>rc*.8){mx=dx/d;my=dy/d}else if(Math.abs(dx)>10)r.fx=dx>0?1:-1;
+if(d<rc&&r.bt<=0){r.bt=1.1;r.jaw=1;const dmg=22+(tg.id=='H'?P.lv:(tg.o.lv||1))*.4;
+if(tg.id=='H'){if(P.inv<=0&&P.dash<=0){P.hp-=dmg*(P.aura>0?.5:1);P.inv=.4;burst(P.x,P.y,'#c33',8,120);sh=Math.max(sh,6)}}else netSend({t:'h',to:tg.id,d:Math.min(80,dmg),fx:r.x,from:'B'})}
+if(d<300&&r.sl<=0){r.sl=7;hz(r.x,r.y,1.2,170+r.big*20,35,'s');if(MP)for(const c of CONS)if(c.open)c.send({t:'z',x:Math.round(r.x),y:Math.round(r.y),r:170+r.big*20})}}
+else{const wx=r.tx-r.x,wy=r.ty-r.y,wd=Math.hypot(wx,wy)||1;if(wd<30){r.tx=r.x+R()*900-450;r.ty=r.y+R()*900-450}mx=wx/wd*.5;my=wy/wd*.5}
+if(Math.abs(mx)>.3)r.fx=mx>0?1:-1;r.x+=(mx*sp+r.kx*.25)*dt;r.y+=(my*sp+r.ky*.25)*dt;r.kx*=.88;r.ky*=.88;pushOut(r,18*r.big);
+r.mv=Math.min(1,Math.hypot(mx,my));r.ph+=dt*(4+r.mv*8)*(r.mv>.05?1:0);
+if(r.age>240||(tg&&bd>3500)){RV.splice(RV.indexOf(r),1);toast('The Titan wandered off...');BT=600+R()*300}}
+let ACCT='',DEV='';try{ACCT=localStorage.getItem('dino_acct')||'';DEV=localStorage.getItem('dino_dev')||'';if(!DEV){DEV=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.floor(R()*1e9);localStorage.setItem('dino_dev',DEV)}}catch(e){DEV=DEV||'d'+Date.now()}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+const devLabel=()=>{const u=navigator.userAgent,b=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser',o=/Windows/.test(u)?'Windows':/iPhone|iPad|iPod/.test(u)?'iOS':/Android/.test(u)?'Android':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'device';return b+' on '+o};
+function acall(o){return fetch(CFG.api+'/account',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)}).then(r=>r.text().then(t=>{let j=null;try{j=JSON.parse(t)}catch(e){}return{ok:r.ok&&!!j,j:j||{error:r.status==404?'The accounts server is not set up on this site yet (error 404). The site owner needs to deploy its functions folder.':'The server sent an unexpected reply (error '+r.status+').'}}}))}
+function acct(){health();$('acin').hidden=!!ACCT;$('aout').hidden=!ACCT;if(!ACCT)return;$('an').textContent='Signed in as '+ACCT;
+acall({action:'devices',uid:UID}).then(({ok,j})=>{if(!ok)return;$('emst').textContent=j.email?'Password reset email: '+j.email:'No email linked yet. Link one below so you can reset a forgotten password.';$('adv').innerHTML=(j.devices||[]).map(d=>'<div class="lr"><span>'+esc(d.label)+(d.id==DEV?' (this device)':'')+'</span><span>'+new Date(d.last).toLocaleDateString()+'</span></div>').join('')||'None'}).catch(()=>{$('adv').textContent='Could not load devices.'})}
+function adone(j){ACCT=j.name;UID=j.uid;try{localStorage.setItem('dino_acct',ACCT);localStorage.setItem('dino_uid',UID)}catch(e){}$('ap').value='';$('am').textContent='Signed in as '+ACCT+'. Your progress is saved to this account.';api('verify').then(x=>{if(x.ent)setEnt(x.ent);shop()}).catch(()=>{});acct()}
+function asend(act){const n=$('au').value.trim(),p=$('ap').value;if(!n||!p){$('am').textContent='Enter a username and password';return}$('am').textContent='One moment...';
+acall({action:act,name:n,password:p,uid:UID,device:{id:DEV,label:devLabel()}}).then(({ok,j})=>{if(ok)adone(j);else $('am').textContent=j.error||'Something went wrong'}).catch(()=>{$('am').textContent='Could not reach the server'})}
+$('al').onclick=()=>asend('login');$('ac').onclick=()=>asend('register');
+$('ao').onclick=()=>{ACCT='';UID=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.floor(R()*1e9);try{localStorage.removeItem('dino_acct');localStorage.removeItem('dino_ent');localStorage.setItem('dino_uid',UID)}catch(e){}setEnt({});shop();$('am').textContent='Signed out. This device is a fresh guest now.';acct()};
+if(ACCT)acall({action:'seen',uid:UID,device:{id:DEV,label:devLabel()}}).catch(()=>{});
+const amsg=t=>{$('am').textContent=t};
+$('fp').onclick=()=>{$('fpp').hidden=!$('fpp').hidden};
+$('fs').onclick=()=>{const e=$('fe').value.trim();if(!e){amsg('Enter your email address');return}amsg('Sending...');acall({action:'reset_start',email:e}).then(({ok,j})=>amsg(ok?'If that email is linked to an account, a code is on its way. It works for 15 minutes.':(j.error||'Could not send the email'))).catch(()=>amsg('Could not reach the server'))};
+$('fr').onclick=()=>{const e=$('fe').value.trim(),c=$('fc').value.trim(),p=$('fn').value;if(!e||!c||!p){amsg('Fill in the email, the code and a new password');return}amsg('One moment...');acall({action:'reset_finish',email:e,code:c,password:p,device:{id:DEV,label:devLabel()}}).then(({ok,j})=>{if(ok){$('fpp').hidden=true;$('fc').value='';$('fn').value='';adone(j);amsg('Password changed. You are signed in as '+j.name+'.')}else amsg(j.error||'Could not reset the password')}).catch(()=>amsg('Could not reach the server'))};
+$('es').onclick=()=>{const e=$('ei').value.trim();if(!e){amsg('Enter an email address');return}amsg('Sending...');acall({action:'email_start',uid:UID,email:e}).then(({ok,j})=>amsg(ok?'A code was sent. Enter it to finish linking your email.':(j.error||'Could not send the email'))).catch(()=>amsg('Could not reach the server'))};
+$('ek').onclick=()=>{const c=$('ec').value.trim();if(!c){amsg('Enter the code from the email');return}acall({action:'email_confirm',uid:UID,code:c}).then(({ok,j})=>{if(ok){$('ec').value='';$('ei').value='';$('emst').textContent='Password reset email: '+j.email;amsg('Email linked. You can now reset your password if you forget it.')}else amsg(j.error||'Could not confirm')}).catch(()=>amsg('Could not reach the server'))};
+function health(){const h=$('hs');if(!h)return;fetch(CFG.api+'/health').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{h.textContent=j.storage?'Server connected.':'Server found, but its storage is not working'+(j.storageError?' ('+j.storageError+')':'')+'.'}).catch(e=>{h.textContent=(typeof e==='number'&&e!=404)?'Server check failed (error '+e+').':'The server is not set up on this site yet. The site owner needs to deploy it with its functions folder (see DEPLOY.md).'})}
+let wbt=0;const esig=e=>JSON.stringify([e.xp|0,e.vip|0,e.rev|0,e.up||{},(e.own||[]).length]);
+function watchBuy(){const was=wbt>Date.now();wbt=Date.now()+3e5;if(was)return;const tick=()=>{if(Date.now()>wbt)return;api('verify').then(j=>{if(j.ent&&esig(j.ent)!==esig(ent)){wbt=0;setEnt(j.ent);shop();toast('Purchase received! It is active now.')}}).catch(()=>{});setTimeout(tick,4000)};setTimeout(tick,4000)}
+let AGg=null,AGth=0,AGsv={x:0,y:0},AGst=0,AGsk=0,AGlx=0,AGly=0,AGm=0;
+function think(){const sc=T[P.tier].s,mhp=mh();
+const near=(a,rad,f)=>{let b=null,bd=rad;for(const e of a){if(f&&!f(e))continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;b=e}}return b?{e:b,d:bd}:null};
+const from=(e,k)=>{const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1;return{m:'flee',x:P.x+dx/d*k,y:P.y+dy/d*k}};
+if(P.hid){if(P.hp<mhp*.9)return{m:'rest'};P.hid=null}
+if(TN&&Math.hypot(TN.x-P.x,TN.y-P.y)<420)return from(TN,380);
+const hzd=near(HZ,190);if(hzd)return from(hzd.e,300);
+const boss=near(RV,650,r=>r.boss);if(boss){ability(0);return from(boss.e,400)}
+const hzv=BI[P.bi|0].hz*Math.max(0,1-P.tier*.25);if(hzv>.3)return{m:'home',x:SP.x,y:SP.y};
+if(P.hp<mhp*.4){const hb=near(HB,700);if(hb)return{m:'hide',e:hb.e};const th=near(RV,450,r=>r.tier>=P.tier);if(th){ability(0);ability(5);return from(th.e,400)}return{m:'rest'}}
+const pg=AGg,okF=e=>e&&((e.k!==undefined&&e.k>=0)||(e.n!==undefined&&e.n>0)),dd=e=>Math.hypot(e.x-P.x,e.y-P.y);
+if(pg&&pg.m=='fight'&&RV.includes(pg.e)&&!pg.e.boss&&pg.e.tier<=P.tier&&dd(pg.e)<500)return pg;
+const foe=near(RV,420,r=>!r.boss&&(r.tier<P.tier||(r.tier==P.tier&&P.hp>mhp*.6)));if(foe)return{m:'fight',e:foe.e};
+let best=null;for(const f of [near(E,900,e=>e.k>=0),near(B,900,b=>b.n>0),near(IT,900,i=>i.k>=0)])if(f&&(!best||f.d<best.d))best=f;
+if(best){if(pg&&pg.m=='food'&&okF(pg.e)&&dd(pg.e)<best.d*1.4+60)return pg;return{m:'food',e:best.e}}
+if(aw.t<=0||Math.hypot(aw.x-P.x,aw.y-P.y)<40){const a=R()*TAU;aw={x:P.x+Math.cos(a)*700,y:P.y+Math.sin(a)*700,t:6}}
+return{m:'wander',x:aw.x,y:aw.y}}
+function autoPilot(dt){aw.t-=dt;AGth-=dt;let g=AGg;
+const bad=g&&g.e&&((g.m=='fight'&&!RV.includes(g.e))||(g.m=='food'&&((g.e.k!==undefined&&g.e.k<0)||(g.e.n!==undefined&&g.e.n<=0)))||(g.m=='hide'&&!HB.includes(g.e)));
+if(!g||bad||AGth<=0){g=AGg=think();AGth=.4}
+if(g.m=='rest'){AGsv.x=AGsv.y=0;return{x:0,y:0}}
+const sc=T[P.tier].s,gx=g.e?g.e.x:g.x,gy=g.e?g.e.y:g.y,dx=gx-P.x,dy=gy-P.y,d=Math.hypot(dx,dy)||1;let stop=14;
+if(g.m=='hide'&&d<40*g.e.s){P.hid=g.e;P.x=g.e.x;P.y=g.e.y;P.vx=P.vy=0;AGg={m:'rest'};AGsv.x=AGsv.y=0;return{x:0,y:0}}
+if(g.m=='fight'){const e=g.e,rc=46*sc+14*T[e.tier].s,n=RV.filter(r=>Math.hypot(r.x-P.x,r.y-P.y)<120*sc).length;
+if(d<rc)bite();if(d>170){P.dx=dx/d;P.dy=dy/d;ability(0)}if(d<110*sc)ability(1);if(n>=2)ability(2);if(d<300&&P.hp>mh()*.5)ability(3);if(d<190)ability(4);if(P.hp<mh()*.6)ability(5);
+if(AGst){if(d>rc*1.05)AGst=0}else if(d<rc*.8)AGst=1;
+if(AGst){if(Math.abs(dx)>12)P.fx=dx>0?1:-1;stop=1e9}}
+else if(g.m=='food')stop=g.e.n!==undefined?22*g.e.s:6;else if(g.m=='wander'&&d<30)AGth=0;
+let tx=0,ty=0;if(d>stop){tx=dx/d;ty=dy/d;if(Math.abs(dx)>14)P.fx=dx>0?1:-1}
+AGsv.x+=(tx-AGsv.x)*Math.min(1,dt*8);AGsv.y+=(ty-AGsv.y)*Math.min(1,dt*8);
+AGsk+=dt;if(AGsk>.8){AGsk=0;if((tx||ty)&&Math.hypot(P.x-AGlx,P.y-AGly)<6){const a=R()*TAU;AGg={m:'wander',x:P.x+Math.cos(a)*500,y:P.y+Math.sin(a)*500};AGth=1.2}AGlx=P.x;AGly=P.y}
+const m=Math.hypot(AGsv.x,AGsv.y);return m<.15?{x:0,y:0}:{x:AGsv.x/m,y:AGsv.y/m}}
+function weather(){bossBar();if(TN){for(let i=0;i<12;i++){x.fillStyle='rgba(125,115,100,'+(.55-i*.02)+')';x.beginPath();x.ellipse(TN.x-cx+Math.sin(t*6+i)*(5+i*1.6),TN.y-cy-i*14,16+i*5,6+i*1.2,0,0,TAU);x.fill()}}
+for(const h of HZ){const m=h.type!='l',p=1-h.t/h.m,c=m?'#ff5a1f':'#ffe66b';x.globalAlpha=.15+.3*p;x.fillStyle=c;x.beginPath();x.arc(h.x-cx,h.y-cy,h.r*(.4+.6*p),0,TAU);x.fill();x.globalAlpha=.8;x.strokeStyle=c;x.lineWidth=2;x.beginPath();x.arc(h.x-cx,h.y-cy,h.r,0,TAU);x.stroke();x.globalAlpha=1}
+if(DZ){const ty=DZ.ty;x.fillStyle={rain:'rgba(10,25,50,.2)',thunder:'rgba(10,15,40,.38)',snow:'rgba(220,235,255,.12)',tornado:'rgba(70,55,30,.3)',meteor:'rgba(70,15,0,.3)',volcano:'rgba(80,25,0,.28)'}[ty];x.fillRect(0,0,W,H);
+if(ty=='rain'||ty=='thunder'){x.strokeStyle='rgba(190,215,255,.55)';x.lineWidth=1.2;x.beginPath();for(let i=0;i<150;i++){const a=(i*137.5)%W,b=((i*71+t*900)%(H+60))-30;x.moveTo(a,b);x.lineTo(a-4,b+14)}x.stroke()}
+if(ty=='snow'){x.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<100;i++){const a=((i*89.3+Math.sin(t+i)*25)%W+W)%W,b=(i*53+t*60)%H;x.fillRect(a,b,3,3)}}}
+if(fl>0){x.fillStyle='rgba(255,255,255,'+Math.min(.7,fl*2.5)+')';x.fillRect(0,0,W,H)}}
+function hbush(o){const sw=Math.sin(t*1.4+o.p)*2.5,q=BI[biome(o.x,o.y)].bp;x.save();x.translate(o.x-cx,o.y-cy);x.scale(o.s,o.s);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,14,42,10,0,0,TAU);x.fill();
+[[-24,2,22,q[0],.2],[24,2,22,q[0],.2],[0,-2,28,q[1],.5],[-14,-14,20,q[2],1],[14,-14,20,q[3],1],[0,-26,18,q[2],1]].forEach(l=>{x.fillStyle=l[3];x.beginPath();x.arc(l[0]+sw*l[4],l[1],l[2],0,TAU);x.fill()});
+if(P.hid===o){x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=2;x.setLineDash([4,4]);x.beginPath();x.arc(0,-6,46,0,TAU);x.stroke()}x.restore()}
+function tree(o){const sx=o.x-cx,sy=o.y-cy,sw=Math.sin(t*1.2+o.p)*2.5,b=o.bi;x.save();x.translate(sx,sy);x.scale(o.s,o.s);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,4,22,7,0,0,TAU);x.fill();
+if(b==1){x.strokeStyle='#5f8f3c';x.lineWidth=9;x.lineCap='round';x.beginPath();x.moveTo(0,4);x.lineTo(0,-34);x.moveTo(0,-14);x.lineTo(-12,-14);x.lineTo(-12,-26+sw*.3);x.moveTo(0,-20);x.lineTo(12,-20);x.lineTo(12,-30+sw*.3);x.stroke()}
+else if(b==2){x.fillStyle='#5a3d2a';x.fillRect(-3,-12,6,16);for(let i=0;i<3;i++){x.fillStyle=i%2?'#2f6b52':'#3b7d62';x.beginPath();x.moveTo(sw*(.3+i*.2),-52+i*14);x.lineTo(-22+i*4,-20+i*12);x.lineTo(22-i*4,-20+i*12);x.fill()}x.fillStyle='#f4fbff';x.beginPath();x.moveTo(sw*.3,-52);x.lineTo(-7,-42);x.lineTo(7,-42);x.fill()}
+else if(b==4){x.strokeStyle='#241616';x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(0,4);x.lineTo(0,-34);x.moveTo(0,-20);x.lineTo(-14,-34);x.moveTo(0,-26);x.lineTo(13,-42);x.moveTo(-14,-34);x.lineTo(-18,-44);x.stroke();x.fillStyle='rgba(255,120,30,.6)';x.beginPath();x.arc(0,-8+Math.sin(t*5+o.p),2.5,0,TAU);x.fill()}
+else{x.fillStyle=b==3?'#4a3a2a':'#6b4a2a';x.fillRect(-4,-26,8,30);const c=b==3?['#2b4a35','#37603f','#4a7c4f']:['#2f7a2f','#3f9a3a','#58b24a'];[[-14,-34,18,0],[14,-32,17,.5],[0,-46,20,1]].forEach((q,i)=>{x.fillStyle=c[i];x.beginPath();x.arc(q[0]+sw*q[3],q[1],q[2],0,TAU);x.fill()});if(b==3){x.strokeStyle='#5f8f5a';x.lineWidth=2;for(let i=-2;i<3;i++){x.beginPath();x.moveTo(i*8,-30);x.lineTo(i*8+sw*.5,-14+Math.abs(i)*3);x.stroke()}}}
+x.restore()}
+function rock(o){x.save();x.translate(o.x-cx,o.y-cy);x.scale(o.s,o.s);x.fillStyle='rgba(0,0,0,.2)';x.beginPath();x.ellipse(0,5,16,5,0,0,TAU);x.fill();x.fillStyle=['#8a8d84','#b79f6a','#aab8c4','#6f7a66','#3a2c2c'][o.bi];x.beginPath();x.moveTo(-14,4);x.lineTo(-9,-8);x.lineTo(3,-12);x.lineTo(13,-3);x.lineTo(15,4);x.fill();x.fillStyle='rgba(255,255,255,.2)';x.beginPath();x.moveTo(-9,-8);x.lineTo(3,-12);x.lineTo(2,-2);x.lineTo(-8,0);x.fill();x.restore()}
+function draw(){const bs=100,x0=Math.floor(cx/bs),y0=Math.floor(cy/bs);for(let i=x0;i<=x0+W/bs+1;i++)for(let j=y0;j<=y0+H/bs+1;j++){const z=BI[biome(i*bs+50,j*bs+50)];x.fillStyle=(i+j)%2?z.c:z.c2;x.fillRect(i*bs-cx,j*bs-cy,bs+1,bs+1)}
+x.strokeStyle='rgba(0,0,0,.06)';x.lineWidth=1;for(let gx=-(cx%100);gx<W;gx+=100){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,H);x.stroke()}for(let gy=-(cy%100);gy<H;gy+=100){x.beginPath();x.moveTo(0,gy);x.lineTo(W,gy);x.stroke()}
+x.strokeStyle='#4d8a3a';x.lineWidth=1.6;for(const g of TU){const sx=g.x-cx,sy=g.y-cy;if(sx<-20||sx>W+20||sy<-20||sy>H+20)continue;const w=Math.sin(t*2+g.p)*3;x.strokeStyle=BI[g.b].t;x.beginPath();for(let i=-1;i<=1;i++){x.moveTo(sx+i*3,sy);x.quadraticCurveTo(sx+i*3+w*.5,sy-g.h*.6,sx+i*4+w,sy-g.h)}x.stroke()}
+lavaDraw();const it=[];for(const e of E)if(e.k>=0&&on(e))it.push([e.y,()=>egg(e)]);for(const b of B)if(on(b))it.push([b.y,()=>bush(b)]);for(const o of TR)if(on(o))it.push([o.y,()=>tree(o)]);for(const o of RK)if(on(o))it.push([o.y,()=>rock(o)]);for(const o of RP)if(!o.hid&&on(o))it.push([o.y,()=>{dino(o,0);const sx=o.x-cx,sy=o.y-cy-34*T[o.tier].s;x.fillStyle='rgba(0,0,0,.4)';x.fillRect(sx-14,sy,28,4);x.fillStyle='#e8c040';x.fillRect(sx-14,sy,28*Math.max(0,Math.min(1,o.hp/(o.mhp||1))),4);label(o.x,o.y-34*T[o.tier].s-6,(o.vp?'★ ':'')+o.n+' Lv'+o.lv,o.nc?ncol(o.nc):'#9fe3ff')}]);
+for(const o of IT)if(o.k>=0&&on(o))it.push([o.y,()=>item(o)]);for(const o of HB)if(on(o))it.push([o.y+(P.hid===o?800:0),()=>hbush(o)]);for(const r of RV)it.push([r.y,()=>{dino(r,0);const sx=r.x-cx,sy=r.y-cy-34*T[r.tier].s*(r.big||1);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(sx-14,sy,28,4);x.fillStyle=r.tier>P.tier?'#d33':'#e8c040';x.fillRect(sx-14,sy,28*Math.max(0,r.hp/r.mhp),4);label(r.x,r.y-34*T[r.tier].s*(r.big||1)-6,r.nm+(r.boss?'':' Lv'+r.lv),r.boss?'#ff6b5a':'#fff');if(r.st>0){x.fillStyle='#ffd34d';x.font='12px sans-serif';x.textAlign='center';x.fillText('★ ★',sx,sy-4+Math.sin(t*8)*2)}}]);it.push([P.y,()=>{dino(P,1);if(!P.hid)label(P.x,P.y-36*T[P.tier].s-8,(vip()?'★ ':'')+(P.name||'')+' Lv'+P.lv,ncol(P.nc|0))}]);
+it.sort((a,b)=>a[0]-b[0]);for(const i of it)i[1]();
+for(const g of RG){x.strokeStyle=g.c;x.globalAlpha=Math.max(0,g.l);x.lineWidth=5;x.beginPath();x.arc(g.x-cx,g.y-cy,g.r,0,TAU);x.stroke();x.globalAlpha=1}
+for(const p of PT){x.globalAlpha=Math.max(0,p.l);x.fillStyle=p.c;x.beginPath();x.arc(p.x-cx,p.y-cy,p.r,0,TAU);x.fill()}x.globalAlpha=1;
+x.fillStyle='rgba(20,60,20,.1)';for(const c of CL){x.beginPath();x.ellipse(c.x-cx,c.y-cy,c.w,c.w*.45,0,0,TAU);x.ellipse(c.x-cx+c.w*.5,c.y-cy+10,c.w*.6,c.w*.3,0,0,TAU);x.fill()}
+for(const v of LV){const sx=v.x-cx,sy=v.y-cy;if(sx<-10||sx>W+10||sy<-10||sy>H+10)continue;x.fillStyle=BI[biome(v.x,v.y)].lf;x.save();x.translate(sx,sy);x.rotate(t*2+v.p);x.beginPath();x.ellipse(0,0,4,2,0,0,TAU);x.fill();x.restore()}
+weather();x.font='bold 14px "Trebuchet MS",sans-serif';x.textAlign='center';for(const f of FT){x.globalAlpha=Math.max(0,f.l);x.fillStyle='#fff';x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=3;x.strokeText(f.s,f.x-cx,f.y-cy-20);x.fillText(f.s,f.x-cx,f.y-cy-20)}x.globalAlpha=1}
+function hud(){const k=T[P.tier],nx=P.lv<100?LX[P.lv+1]:0;$('tn').textContent='Lv '+P.lv+' · Tier '+(P.tier+1)+': '+VR[P.tier][P.v].n+' ('+(P.name||'')+')';$('bm').textContent=BI[P.bi|0].n+(BI[P.bi|0].hz?' (hazard)':'')+' · '+Math.floor(P.xp)+(nx?' / '+nx:'')+' XP';
+if(TCH())tb();agl();$('dz').textContent=(AG?'AUTO · ':'')+(xpm()>1?'XP x'+(+xpm().toFixed(2))+' · ':'')+(DZ?'['+RN[DZ.ty]+'] '+DN[DZ.ty]+' '+Math.ceil(DZ.t)+'s':'')+(P.hid?' · Hidden (H to leave)':P.nh?' · Press H to hide':'');$('xb').style.width=(nx?(P.xp-LX[P.lv])/(nx-LX[P.lv])*100:100)+'%';$('hb').style.width=Math.max(0,P.hp/mh()*100)+'%';
+for(let i=0;i<6;i++){let e=$('a'+i);if(!e){e=document.createElement('div');e.id='a'+i;$('abs').appendChild(e)}const lk=P.tier<AU[i];e.className='ab '+(lk?'':P.cd[i]>0?'cd':'rdy');e.innerHTML='<span>'+AN[i]+'</span><span>'+(lk?'Tier '+(AU[i]+1):P.cd[i]>0?P.cd[i].toFixed(1)+'s':'Ready')+'</span>'}}
+let last=performance.now();function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(go&&!HS){HS=1;headStart()}if(go&&!pk&&!qf)up(dt);else{t+=dt;chunks();cx=P.x-W/2;cy=P.y-H/2}if(pk&&!pko){pko=1;openPick()}netTick(dt);draw();miniMap();hud();if(!(fc++%20))board();if(go&&fc%120==0)postScore();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);toast('Eat eggs and berries to evolve. Abilities unlock at higher tiers.');
+</script>
+</body>
+</html>
