@@ -472,6 +472,7 @@ acall({action:act,name:n,password:p,uid:UID,device:{id:DEV,label:devLabel()}}).t
 $('al').onclick=()=>asend('login');$('ac').onclick=()=>asend('register');
 $('ao').onclick=()=>{ACCT='';UID=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.floor(R()*1e9);try{localStorage.removeItem('dino_acct');localStorage.removeItem('dino_ent');localStorage.setItem('dino_uid',UID)}catch(e){}setEnt({});shop();$('am').textContent='Signed out. This device is a fresh guest now.';acct()};
 if(ACCT)acall({action:'seen',uid:UID,device:{id:DEV,label:devLabel()}}).catch(()=>{});
+function health(){const h=$('hs');if(!h)return;fetch(CFG.api+'/health').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{h.textContent=j.storage?'Server connected.':'Server found, but its storage is not working'+(j.storageError?' ('+j.storageError+')':'')+'.'}).catch(e=>{h.textContent=(typeof e==='number'&&e!=404)?'Server check failed (error '+e+').':'The server is not set up on this site yet. The site owner needs to deploy it with its functions folder (see DEPLOY.md).'})}
 let wbt=0;const esig=e=>JSON.stringify([e.xp|0,e.vip|0,e.rev|0,e.up||{},(e.own||[]).length]);
 function watchBuy(){const was=wbt>Date.now();wbt=Date.now()+3e5;if(was)return;const tick=()=>{if(Date.now()>wbt)return;api('verify').then(j=>{if(j.ent&&esig(j.ent)!==esig(ent)){wbt=0;setEnt(j.ent);shop();toast('Purchase received! It is active now.')}}).catch(()=>{});setTimeout(tick,4000)};setTimeout(tick,4000)}
 let AGg=null,AGth=0,AGsv={x:0,y:0},AGst=0,AGsk=0,AGlx=0,AGly=0,AGm=0;
