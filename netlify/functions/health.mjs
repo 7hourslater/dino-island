@@ -6,7 +6,6 @@ export default async () => {
   const out = {
     functions: true, // if you can read this, the functions folder was deployed
     storage: false,
-    emailConfigured: !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM),
     stripeWebhookSecret: !!process.env.STRIPE_WEBHOOK_SECRET,
     stripeSecretKey: !!process.env.STRIPE_SECRET_KEY,
   };

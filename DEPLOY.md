@@ -83,17 +83,4 @@ The webhook is the main method; this only helps if a webhook is ever late.
 ## Accounts (username and password)
 Nothing extra to set up. The `account.mjs` function deploys with the rest and stores accounts in
 Netlify's built-in storage. Passwords are hashed (never stored as text) and an account locks for
-15 minutes after 8 wrong tries. There is no "forgot password" yet, so tell players to remember it.
-
-## Forgot password and email linking (needs an email service)
-Emails are sent through Resend (resend.com). Its free plan is enough to start.
-1. Create a free Resend account.
-2. Add and verify your own domain in Resend (Domains). Until a domain is verified, Resend only
-   delivers to your own address, so real players would not get their codes.
-3. Create an API key in Resend.
-4. In Netlify: Site settings, Environment variables, add:
-   - `RESEND_API_KEY` = your Resend API key
-   - `MAIL_FROM` = the sender, for example `Dino Island <no-reply@yourdomain.com>`
-5. Redeploy the site.
-6. Test it: sign in, open the Account tab, link your email, then sign out and use Forgot password.
-Until these are set, the game shows "Email is not set up on this site yet".
+15 minutes after 8 wrong tries. There is no password reset, so tell players to remember their password.
