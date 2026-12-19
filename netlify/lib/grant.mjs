@@ -29,6 +29,12 @@ export const getEnt = async (uid) =>
   (await getStore("dino-entitlements").get("u_" + uid, { type: "json" })) || blank();
 export const saveEnt = (uid, ent) => getStore("dino-entitlements").setJSON("u_" + uid, ent);
 
+async function logPurchase(uid, item, sid) {
+  const st = getStore("dino-log"), list = (await st.get("purchases", { type: "json" })) || [];
+  list.unshift({ t: Date.now(), uid, item, sid });
+  await st.setJSON("purchases", list.slice(0, 300));
+}
+
 // A payment that arrives for a player with no account (someone skipped the game's own checks)
 // is never lost. It waits here and is applied the moment that player creates an account.
 async function addPending(uid, sid, ref) {
@@ -69,5 +75,6 @@ export async function grant(sid, ref, force) {
   if (p.vip) ent.vip = Math.max(now, ent.vip) + p.vip;
   if (p.rev) ent.rev += p.rev;
   await saveEnt(uid, ent);
+  await logPurchase(uid, item, sid);
   return { ok: true, item, uid, ent };
 }

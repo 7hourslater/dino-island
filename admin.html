@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dino Island Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f6f1;--card:#fff;--fg:#1d2a17;--mut:#6d7a62;--ac:#d9731f;--bad:#c0392b;--ok:#2e8b3d;--line:rgba(128,128,128,.28)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f150c;--card:#18211399;--fg:#e8f0dc;--mut:#98a68b;--ac:#f0a04b;--bad:#ff6b5a;--ok:#6fd37d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 "Trebuchet MS",Verdana,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+header b{margin-right:10px}.sp{flex:1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:8px;padding:7px 13px;background:var(--ac);color:#fff;cursor:pointer}
+button.gh{background:transparent;color:var(--fg);border:1px solid var(--line)}button.gh.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.bad{background:var(--bad)}button.sm{padding:3px 9px;font-size:13px}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+input[type=number]{width:90px}textarea{width:100%;min-height:90px}
+main{max-width:980px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
+.card h3{margin:0 0 8px;font-size:16px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.stat{text-align:center}.stat b{display:block;font-size:26px;color:var(--ac)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}th{color:var(--mut);font-weight:normal}
+.mut{color:var(--mut);font-size:13px}.good{color:var(--ok)}.badtxt{color:var(--bad)}
+#login{max-width:340px;margin:12vh auto;padding:0 14px;text-align:center}#msg{min-height:1.3em;margin:8px 0}
+.tbl{overflow-x:auto}label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2>Dino Island Admin</h2>
+  <p class="mut">Owner only. Sign in with the admin password you set in Netlify.</p>
+  <div class="row" style="justify-content:center"><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"> <button id="go">Sign in</button></div>
+  <div id="lmsg" class="badtxt"></div>
+</div>
+<div id="app" hidden>
+  <header><b>Dino Island Admin</b><span id="tabs"></span><span class="sp"></span><button class="gh sm" id="out">Sign out</button></header>
+  <main><div id="msg"></div><div id="view"></div></main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let TOKEN='';try{TOKEN=sessionStorage.getItem('dino_admin')||''}catch(e){}
+// builds elements without ever putting server text into HTML, so nothing a player types can run as code
+function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){if(k==='on'){for(const ev in props.on)e.addEventListener(ev,props.on[ev])}else if(k==='class')e.className=props[k];else e[k]=props[k]}for(const c of kids.flat()){e.append(c&&c.nodeType?c:document.createTextNode(c==null?'':String(c)))}return e}
+const fmt=t=>t?new Date(t).toLocaleString():'never';
+const say=(t,bad)=>{const m=$('msg');m.textContent=t||'';m.className=bad?'badtxt':'good'};
+async function call(action,data){
+  let r,j;
+  try{r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-token':TOKEN},body:JSON.stringify(Object.assign({action},data||{}))});j=await r.json()}
+  catch(e){return{ok:false,j:{error:r?'The server did not answer properly (error '+r.status+'). Is the site deployed with its functions?':'Could not reach the server.'}}}
+  if(r.status===401&&action!=='login')signOut('Your session ended. Please sign in again.');
+  return{ok:r.ok,j};
+}
+function signOut(note){TOKEN='';try{sessionStorage.removeItem('dino_admin')}catch(e){}$('app').hidden=true;$('login').hidden=false;$('lmsg').textContent=note||''}
+async function doLogin(){
+  $('lmsg').textContent='Checking...';
+  const {ok,j}=await call('login',{password:$('pw').value});
+  if(!ok){$('lmsg').textContent=j.error||'Could not sign in';return}
+  TOKEN=j.token;try{sessionStorage.setItem('dino_admin',TOKEN)}catch(e){}
+  $('pw').value='';$('login').hidden=true;$('app').hidden=false;$('lmsg').textContent='';buildTabs();show('Overview');
+}
+const VIEWS={};const NAMES=['Overview','Accounts','Leaderboard','Purchases','Game settings','Log'];
+function buildTabs(){const t=$('tabs');t.textContent='';for(const n of NAMES)t.append(h('button',{class:'gh sm',id:'tab_'+n.replace(/\W/g,''),on:{click:()=>show(n)}},n),' ')}
+async function show(n){say('');for(const x of NAMES){const b=$('tab_'+x.replace(/\W/g,''));if(b)b.className='gh sm'+(x===n?' on':'')}const v=$('view');v.textContent='Loading...';const node=await VIEWS[n]();v.textContent='';v.append(node)}
+const need=r=>{if(!r.ok){say(r.j.error||'Something went wrong',true);return false}return true};
+
+VIEWS['Overview']=async()=>{
+  const r=await call('stats');if(!need(r))return h('div');const s=r.j;
+  const flag=(l,v)=>h('div',{},v?'✔ ':'✘ ',l);
+  return h('div',{},
+    h('div',{class:'card'},h('div',{class:'stats'},
+      ...[['Accounts',s.accounts],['Banned',s.banned],['On leaderboard',s.leaderboard],['Purchases logged',s.purchases],['Purchases, last 24h',s.purchases24h]].map(([l,v])=>h('div',{class:'stat'},h('b',{},v),l)))),
+    h('div',{class:'card'},h('h3',{},'Setup checks'),flag('Stripe webhook secret is set',s.flags.stripeWebhook),flag('Stripe secret key is set (optional backup)',s.flags.stripeKey)));
+};
+
+VIEWS['Accounts']=async()=>{
+  const out=h('div'),res=h('div',{class:'card'}),detail=h('div');
+  const q=h('input',{placeholder:'Start of a username (blank = all)',maxLength:16});
+  async function search(){res.textContent='Searching...';const r=await call('accounts',{q:q.value});res.textContent='';if(!need(r))return;
+    if(!r.j.rows.length){res.append('No accounts found.');return}
+    res.append(h('div',{class:'tbl'},h('table',{},h('tr',{},...['Username','Created','Devices','Last seen',''].map(x=>h('th',{},x))),
+      ...r.j.rows.map(a=>h('tr',{},h('td',{},a.name,a.banned?h('span',{class:'badtxt'},' (banned)'):''),h('td',{},fmt(a.created)),h('td',{},a.devices),h('td',{},fmt(a.last)),h('td',{},h('button',{class:'sm',on:{click:()=>open(a.name)}},'Open')))))))}
+  async function open(name){detail.textContent='Loading...';const r=await call('account',{name});detail.textContent='';if(!need(r))return;const a=r.j,U=a.ent.up;
+    const f={};const num=(k,v,max,label)=>{f[k]=h('input',{type:'number',min:0,max,step:k==='xpHours'?'0.5':'1',value:v});return h('label',{},label,f[k])};
+    const reason=h('input',{placeholder:'Reason (optional)',maxLength:200,value:a.ban?a.ban.reason:''});
+    detail.append(h('div',{class:'card'},h('h3',{},'Account: ',a.name),
+      h('div',{class:'mut'},'Created ',fmt(a.created),a.lb?' · Leaderboard rank '+a.lb.rank+' (level '+a.lb.lv+', '+a.lb.xp+' XP)':' · Not on the leaderboard'),
+      h('div',{class:'mut'},'Devices: ',a.devices.map(d=>d.label+' ('+fmt(d.last)+')').join(' | ')||'none'),
+      a.ban?h('p',{class:'badtxt'},'BANNED'+(a.ban.reason?': '+a.ban.reason:'')):'',
+      h('div',{class:'row'},reason,a.ban?h('button',{on:{click:async()=>{if(need(await call('unban',{name:a.name}))){say('Unbanned '+a.name);open(name);search()}}}},'Unban')
+        :h('button',{class:'bad',on:{click:async()=>{if(!confirm('Ban '+a.name+'? They cannot sign in and are removed from the leaderboard.'))return;if(need(await call('ban',{name:a.name,reason:reason.value}))){say('Banned '+a.name);open(name);search()}}}},'Ban')),
+      h('h3',{style:'margin-top:14px'},'Items (set exact values)'),
+      h('div',{class:'row'},num('gro',U.gro||0,3,'Growth tier'),num('hide',U.hide||0,3,'Thick Hide tier'),num('spd',U.spd||0,3,'Swift Paws tier'),num('start',U.start||0,3,'Head Start tier')),
+      h('div',{class:'row'},num('xpHours',+a.ent.xpLeftHours.toFixed(1),2160,'2x XP hours left'),num('vipDays',+a.ent.vipLeftDays.toFixed(1),365,'VIP days left'),num('rev',a.ent.rev,99,'Second Chances')),
+      h('button',{on:{click:async()=>{const body={name:a.name,up:{gro:f.gro.value,hide:f.hide.value,spd:f.spd.value,start:f.start.value},xpHours:f.xpHours.value,vipDays:f.vipDays.value,rev:f.rev.value};if(need(await call('ent_set',body))){say('Saved items for '+a.name);open(name)}}}},'Save items'),
+      h('p',{class:'mut'},'Tip: after refunding a payment in Stripe, use Purchases, Undo to take that item back.')))}
+  out.append(h('div',{class:'card'},h('div',{class:'row'},q,h('button',{on:{click:search}},'Search'))),res,detail);search();return out};
+
+VIEWS['Leaderboard']=async()=>{
+  const r=await call('lb_list');if(!need(r))return h('div');const box=h('div');
+  const act=async(a,d,okmsg)=>{if(need(await call(a,d))){say(okmsg);show('Leaderboard')}};
+  const confirmBox=h('input',{placeholder:'Type RESET'});
+  box.append(h('div',{class:'card'},h('div',{class:'tbl'},r.j.rows.length?h('table',{},h('tr',{},...['#','Name','Level','Best XP',''].map(x=>h('th',{},x))),
+    ...r.j.rows.map(e=>h('tr',{},h('td',{},e.i+1),h('td',{},e.name),h('td',{},e.lv),h('td',{},e.xp),h('td',{},
+      h('button',{class:'sm gh',on:{click:()=>{const n=prompt('New name for '+e.name+' (blank = Player)','Player');if(n!==null)act('lb_rename',{i:e.i,name:e.name,newName:n},'Renamed')}}},'Rename'),' ',
+      h('button',{class:'sm bad',on:{click:()=>{if(confirm('Remove '+e.name+' from the leaderboard?'))act('lb_remove',{i:e.i,name:e.name},'Removed')}}},'Remove'))))):'The leaderboard is empty.')),
+    h('div',{class:'card'},h('h3',{},'Reset the whole leaderboard'),h('div',{class:'row'},confirmBox,h('button',{class:'bad',on:{click:()=>{if(confirm('Delete EVERY leaderboard entry? This cannot be undone.'))act('lb_reset',{confirm:confirmBox.value},'Leaderboard reset')}}},'Reset'))));
+  return box};
+
+VIEWS['Purchases']=async()=>{
+  const r=await call('purchases');if(!need(r))return h('div');
+  return h('div',{class:'card'},h('p',{class:'mut'},'Newest first. If you refunded someone in Stripe, press Undo to take the item back from their account.'),
+    h('div',{class:'tbl'},r.j.rows.length?h('table',{},h('tr',{},...['When','Account','Item','Status',''].map(x=>h('th',{},x))),
+      ...r.j.rows.map(p=>h('tr',{},h('td',{},fmt(p.t)),h('td',{},p.name),h('td',{},p.item),h('td',{},p.undone?'Undone':'Active'),h('td',{},p.undone?'':h('button',{class:'sm bad',on:{click:async()=>{if(!confirm('Take back '+p.item+' from '+p.name+'?'))return;if(need(await call('undo_purchase',{sid:p.sid}))){say('Undone');show('Purchases')}}}},'Undo'))))):'No purchases yet.'))};
+
+VIEWS['Game settings']=async()=>{
+  const r=await call('cfg_get');if(!need(r))return h('div');const c=r.j;
+  const annT=h('input',{placeholder:'Message players will see',maxLength:200,value:c.ann?c.ann.text:'',style:'width:100%'}),annM=h('input',{type:'number',min:0,value:c.ann?c.ann.minutesLeft:60});
+  const xpM=h('input',{type:'number',min:1,max:5,step:'0.25',value:c.xp?c.xp.mult:2}),xpT=h('input',{type:'number',min:0,value:c.xp?c.xp.minutesLeft:120});
+  const off=h('input',{type:'checkbox',checked:c.off}),offMsg=h('input',{placeholder:'Message shown to players',maxLength:120,value:c.offMsg,style:'width:100%'});
+  const words=h('textarea',{placeholder:'One word per line',value:c.words.join('\n')});
+  const save=async(d,m)=>{if(need(await call('cfg_set',d))){say(m);show('Game settings')}};
+  return h('div',{},
+    h('div',{class:'card'},h('h3',{},'Announcement'),h('p',{class:'mut'},c.ann?'Showing now for about '+c.ann.minutesLeft+' more minutes.':'None showing. It appears on the home screen and as a message in game.'),annT,
+      h('div',{class:'row'},'Show for (minutes):',annM,h('button',{on:{click:()=>save({ann:{text:annT.value,minutes:annM.value}},'Announcement saved')}},'Publish'),h('button',{class:'gh',on:{click:()=>save({ann:{text:'',minutes:0}},'Announcement cleared')}},'Clear'))),
+    h('div',{class:'card'},h('h3',{},'XP event'),h('p',{class:'mut'},c.xp?'Active: '+c.xp.mult+'x for about '+c.xp.minutesLeft+' more minutes.':'None active. Multiplies all XP players earn (maximum 5x).'),
+      h('div',{class:'row'},'Multiplier:',xpM,'for (minutes):',xpT,h('button',{on:{click:()=>save({xp:{mult:xpM.value,minutes:xpT.value}},'XP event started')}},'Start'),h('button',{class:'gh',on:{click:()=>save({xp:{mult:0,minutes:0}},'XP event stopped')}},'Stop'))),
+    h('div',{class:'card'},h('h3',{},'Online play'),h('p',{class:'mut'},'Switch off to stop new online sessions, for example during maintenance. Solo play keeps working.'),
+      h('div',{class:'row'},h('label',{style:'flex-direction:row;align-items:center;color:inherit'},off,' Online play is OFF')),offMsg,h('div',{class:'row'},h('button',{on:{click:()=>save({online:{off:off.checked,msg:offMsg.value}},'Saved')}},'Save'))),
+    h('div',{class:'card'},h('h3',{},'Blocked words'),h('p',{class:'mut'},'Usernames containing these cannot be created, and leaderboard names containing them show as "Player".'),words,
+      h('div',{class:'row'},h('button',{on:{click:()=>save({words:words.value.split('\n')},'Blocked words saved')}},'Save list'))))};
+
+VIEWS['Log']=async()=>{
+  const r=await call('audit');if(!need(r))return h('div');
+  return h('div',{class:'card'},h('h3',{},'Recent admin actions'),h('div',{class:'tbl'},r.j.rows.length?h('table',{},h('tr',{},...['When','Action','Target','Detail'].map(x=>h('th',{},x))),...r.j.rows.map(e=>h('tr',{},h('td',{},fmt(e.t)),h('td',{},e.what),h('td',{},e.target),h('td',{},e.detail)))):'Nothing yet.'))};
+
+$('go').addEventListener('click',doLogin);
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+$('out').addEventListener('click',()=>signOut('Signed out.'));
+if(TOKEN){$('login').hidden=true;$('app').hidden=false;buildTabs();show('Overview')}
+</script>
+</body>
+</html>

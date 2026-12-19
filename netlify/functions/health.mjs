@@ -6,6 +6,7 @@ export default async () => {
   const out = {
     functions: true, // if you can read this, the functions folder was deployed
     storage: false,
+    adminConfigured: !!(process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length >= 12),
     stripeWebhookSecret: !!process.env.STRIPE_WEBHOOK_SECRET,
     stripeSecretKey: !!process.env.STRIPE_SECRET_KEY,
   };

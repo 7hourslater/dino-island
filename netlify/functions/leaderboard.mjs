@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import { hasBlocked, isBanned } from "../lib/config.mjs";
 
 const HEAD = { "content-type": "application/json", "cache-control": "no-store" };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: HEAD });
@@ -16,7 +17,9 @@ export default async (req) => {
     try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
     const id = String(b.id || "").slice(0, 60);
     if (id.length < 8) return json({ error: "bad id" }, 400);
-    const name = String(b.name || "Dino").replace(/[^\w .\-]/g, "").trim().slice(0, 14) || "Dino";
+    if (await isBanned(id)) return json({ error: "banned" }, 403);
+    let name = String(b.name || "Dino").replace(/[^\w .\-]/g, "").trim().slice(0, 14) || "Dino";
+    if (await hasBlocked(name)) name = "Player";
     // The game caps XP at level 100, so any score above that is fake and is rejected.
     const xp = Math.max(0, Math.floor(+b.xp || 0));
     if (xp > LX(100)) return json({ error: "bad score" }, 400);

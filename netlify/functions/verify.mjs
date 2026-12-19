@@ -1,6 +1,7 @@
 // The game asks this what a player owns. It also confirms a purchase when the player comes back
 // from Stripe (a backup for the webhook). The redirect check needs STRIPE_SECRET_KEY.
 import { getEnt, saveEnt, grant, parseRef, cleanUid } from "../lib/grant.mjs";
+import { isBanned } from "../lib/config.mjs";
 
 const HEAD = { "content-type": "application/json", "cache-control": "no-store" };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: HEAD });
@@ -18,7 +19,7 @@ export default async (req) => {
   }
 
   const sid = url.searchParams.get("session_id");
-  if (!sid) return json({ ent: await getEnt(uid) }); // just report what this player owns
+  if (!sid) { const ban = await isBanned(uid); return json({ ent: await getEnt(uid), banned: ban ? (ban.reason || "Banned") : undefined }); } // what this player owns
 
   if (!/^cs_[A-Za-z0-9_]+$/.test(sid)) return json({ paid: false, error: "bad session" }, 400);
   const secret = process.env.STRIPE_SECRET_KEY;

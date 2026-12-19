@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { promisify } from "node:util";
 import { getStore } from "@netlify/blobs";
 import { cleanUid, applyPending } from "../lib/grant.mjs";
+import { hasBlocked, isBanned } from "../lib/config.mjs";
 
 const scrypt = promisify(crypto.scrypt);
 const HEAD = { "content-type": "application/json", "cache-control": "no-store" };
@@ -38,6 +39,7 @@ export default async (req) => {
     const name = String(b.name || "").trim(), pw = String(b.password || "");
     if (!okName(name)) return json({ error: "Username must be 3-16 letters, numbers or underscores" }, 400);
     if (pw.length < 8 || pw.length > 64) return json({ error: "Password must be 8 to 64 characters" }, 400);
+    if (await hasBlocked(name)) return json({ error: "That username is not allowed" }, 400);
     let uid = cleanUid(b.uid);
     if (uid.length < 8) uid = crypto.randomUUID(); // keeps this device's purchases when a code was supplied
     if (await store.get("u_" + uid)) return json({ error: "This device is already linked to an account. Sign in instead." }, 409);
@@ -63,6 +65,8 @@ export default async (req) => {
       await save(acct);
       return json({ error: "Wrong username or password" }, 401);
     }
+    const ban = await isBanned(acct.uid);
+    if (ban) return json({ error: "This account is banned" + (ban.reason ? ": " + ban.reason : "") }, 403);
     acct.fails = 0; addDevice(acct, b.device); await save(acct);
     return json({ ok: true, name: acct.name, uid: acct.uid, devices: publicDevices(acct) });
   }

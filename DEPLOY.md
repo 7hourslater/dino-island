@@ -84,3 +84,23 @@ The webhook is the main method; this only helps if a webhook is ever late.
 Nothing extra to set up. The `account.mjs` function deploys with the rest and stores accounts in
 Netlify's built-in storage. Passwords are hashed (never stored as text) and an account locks for
 15 minutes after 8 wrong tries. There is no password reset, so tell players to remember their password.
+
+## Admin panel (owner only)
+Open `https://YOURSITE.netlify.app/admin.html`. It does nothing without your admin password.
+
+Set it up:
+1. Make a long password (16+ characters, a few random words is fine). Do not reuse another password.
+2. In Netlify: Site configuration, Environment variables, add `ADMIN_PASSWORD` with that value.
+   Tick the Functions scope. Never put it in the code or paste it into chat.
+3. Upload the new/changed files to GitHub (or just replace everything with this folder):
+   `admin.html`, `netlify.toml`, `index.html`, and in `netlify/functions`: `admin.mjs`, `config.mjs`,
+   `account.mjs`, `leaderboard.mjs`, `verify.mjs`, `health.mjs`, and in `netlify/lib`: `config.mjs`, `grant.mjs`.
+4. Redeploy. Open `/api/health`: `"adminConfigured"` should say `true`.
+5. Open `/admin.html` and sign in. You stay signed in for 2 hours.
+
+What it can do: see accounts and devices, ban and unban, set or remove a player's items,
+remove or rename leaderboard entries, undo a purchase after a Stripe refund, post announcements,
+run XP events, switch online play off, and block words. Every action is logged in the Log tab.
+
+Safety: five wrong passwords lock sign-in for 15 minutes. The panel never receives players' secret
+codes. Anyone can open the page, but only your password gets in.
