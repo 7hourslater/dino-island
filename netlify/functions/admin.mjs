@@ -160,7 +160,7 @@ export default async (req) => {
     const c = await getCfg(), n = Date.now();
     return json({ ann: c.ann && c.ann.until > n ? { text: c.ann.text, minutesLeft: Math.ceil((c.ann.until - n) / 60000) } : null,
       xp: c.xp && c.xp.until > n ? { mult: c.xp.mult, minutesLeft: Math.ceil((c.xp.until - n) / 60000) } : null,
-      off: !!c.off, offMsg: c.offMsg || "", words: c.words || [] });
+      off: !!c.off, offMsg: c.offMsg || "", chatOff: !!c.chatOff, words: c.words || [] });
   }
   if (act === "cfg_set") {
     const c = await getCfg(), n = Date.now(), notes = [];
@@ -169,6 +169,7 @@ export default async (req) => {
     if (b.xp) { const mult = Math.min(5, Math.max(0, +b.xp.mult || 0)), m = int(b.xp.minutes, 0, 60 * 24 * 14);
       c.xp = mult > 1 && m ? { mult, until: n + m * 60000 } : null; notes.push("xp event " + (c.xp ? "x" + mult : "cleared")); }
     if (b.online) { c.off = !!b.online.off; c.offMsg = clean(b.online.msg, 120); notes.push("online " + (c.off ? "off" : "on")); }
+    if (b.chat) { c.chatOff = !!b.chat.off; notes.push("chat " + (c.chatOff ? "off" : "on")); }
     if (Array.isArray(b.words)) { c.words = b.words.map((w) => clean(w, 30).toLowerCase()).filter(Boolean).slice(0, 300); notes.push("blocked words " + c.words.length); }
     await saveCfg(c); await audit("settings", "", notes.join(", "));
     return json({ ok: true });

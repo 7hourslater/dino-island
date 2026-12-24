@@ -104,3 +104,18 @@ run XP events, switch online play off, and block words. Every action is logged i
 
 Safety: five wrong passwords lock sign-in for 15 minutes. The panel never receives players' secret
 codes. Anyone can open the page, but only your password gets in.
+
+## If an announcement or XP event does not show in the game
+1. Open `/admin.html`, go to Game settings and read the card "What players receive right now". It tells you which file is missing.
+2. The two usual causes:
+   - The game page on your site is old. Upload the newest `index.html` (it must say version 33 or higher).
+   - The server files are old. Upload the whole `netlify` folder again and redeploy.
+3. The game checks for new settings every 30 seconds and when you switch back to its tab, so a change can take up to half a minute.
+
+## Chat
+Chat works between players in the same online server and needs a signed-in account. It runs player to player,
+so messages are not saved anywhere and you cannot read them. You can switch chat off, and set blocked words,
+in the admin panel under Game settings. Players can hide someone with /mute Name.
+
+Files that changed for this update: `index.html`, `admin.html`, and in `netlify/functions`: `admin.mjs`,
+`config.mjs`, `verify.mjs`; in `netlify/lib`: `config.mjs`. Upload them (or the whole folder) and redeploy.

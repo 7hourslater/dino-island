@@ -120,6 +120,8 @@ VIEWS['Game settings']=async()=>{
   const xpM=h('input',{type:'number',min:1,max:5,step:'0.25',value:c.xp?c.xp.mult:2}),xpT=h('input',{type:'number',min:0,value:c.xp?c.xp.minutesLeft:120});
   const off=h('input',{type:'checkbox',checked:c.off}),offMsg=h('input',{placeholder:'Message shown to players',maxLength:120,value:c.offMsg,style:'width:100%'});
   const words=h('textarea',{placeholder:'One word per line',value:c.words.join('\n')});
+  const chatOff=h('input',{type:'checkbox',checked:c.chatOff});
+  const live=h('div',{class:'mut'},'Checking...');liveCheck(live);
   const save=async(d,m)=>{if(need(await call('cfg_set',d))){say(m);show('Game settings')}};
   return h('div',{},
     h('div',{class:'card'},h('h3',{},'Announcement'),h('p',{class:'mut'},c.ann?'Showing now for about '+c.ann.minutesLeft+' more minutes.':'None showing. It appears on the home screen and as a message in game.'),annT,
@@ -128,9 +130,21 @@ VIEWS['Game settings']=async()=>{
       h('div',{class:'row'},'Multiplier:',xpM,'for (minutes):',xpT,h('button',{on:{click:()=>save({xp:{mult:xpM.value,minutes:xpT.value}},'XP event started')}},'Start'),h('button',{class:'gh',on:{click:()=>save({xp:{mult:0,minutes:0}},'XP event stopped')}},'Stop'))),
     h('div',{class:'card'},h('h3',{},'Online play'),h('p',{class:'mut'},'Switch off to stop new online sessions, for example during maintenance. Solo play keeps working.'),
       h('div',{class:'row'},h('label',{style:'flex-direction:row;align-items:center;color:inherit'},off,' Online play is OFF')),offMsg,h('div',{class:'row'},h('button',{on:{click:()=>save({online:{off:off.checked,msg:offMsg.value}},'Saved')}},'Save'))),
-    h('div',{class:'card'},h('h3',{},'Blocked words'),h('p',{class:'mut'},'Usernames containing these cannot be created, and leaderboard names containing them show as "Player".'),words,
+    h('div',{class:'card'},h('h3',{},'Chat'),h('p',{class:'mut'},'Chat runs between players in an online server and needs a signed-in account. Switch it off here if it gets out of hand.'),
+      h('div',{class:'row'},h('label',{style:'flex-direction:row;align-items:center;color:inherit'},chatOff,' Chat is OFF'),h('button',{on:{click:()=>save({chat:{off:chatOff.checked}},'Chat setting saved')}},'Save'))),
+    h('div',{class:'card'},h('h3',{},'What players receive right now'),h('p',{class:'mut'},'If an announcement or XP event does not show in the game, this tells you why.'),live),
+    h('div',{class:'card'},h('h3',{},'Blocked words'),h('p',{class:'mut'},'Usernames containing these cannot be created, leaderboard names show as "Player" and chat messages are blocked or starred out.'),words,
       h('div',{class:'row'},h('button',{on:{click:()=>save({words:words.value.split('\n')},'Blocked words saved')}},'Save list'))))};
 
+async function liveCheck(el){
+  const lines=[];
+  try{const r=await fetch('/api/verify?uid=admin-probe-0000');if(r.ok){const j=await r.json();lines.push(j.cfg?'✔ The game can read your settings (through /api/verify).':'✘ /api/verify works but does not include settings. Upload the newest netlify folder and redeploy.')}else lines.push('✘ /api/verify answered with error '+r.status+'. Upload the newest netlify folder and redeploy.')}catch(e){lines.push('✘ Could not reach /api/verify.')}
+  try{const r=await fetch('/api/config');lines.push(r.ok?'✔ The backup route /api/config is deployed.':'ℹ The backup route /api/config answered '+r.status+' (not needed if the line above is ticked).')}catch(e){lines.push('ℹ The backup route /api/config could not be reached.')}
+  try{const r=await fetch('/',{cache:'no-store'});const t=await r.text();const m=t.match(/name="game-version" content="(\d+)"/);
+    lines.push(m?(+m[1]>=33?'✔ The game page on your site is version '+m[1]+' (needs 33 or higher).':'✘ The game page on your site is version '+m[1]+'. Upload the newest index.html (needs 33 or higher).'):'✘ The game page on your site is out of date. Upload the newest index.html (needs version 33 or higher).')}
+  catch(e){lines.push('✘ Could not read the game page.')}
+  el.textContent='';for(const l of lines)el.append(h('div',{},l));
+}
 VIEWS['Log']=async()=>{
   const r=await call('audit');if(!need(r))return h('div');
   return h('div',{class:'card'},h('h3',{},'Recent admin actions'),h('div',{class:'tbl'},r.j.rows.length?h('table',{},h('tr',{},...['When','Action','Target','Detail'].map(x=>h('th',{},x))),...r.j.rows.map(e=>h('tr',{},h('td',{},fmt(e.t)),h('td',{},e.what),h('td',{},e.target),h('td',{},e.detail)))):'Nothing yet.'))};
