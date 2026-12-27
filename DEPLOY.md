@@ -119,3 +119,12 @@ in the admin panel under Game settings. Players can hide someone with /mute Name
 
 Files that changed for this update: `index.html`, `admin.html`, and in `netlify/functions`: `admin.mjs`,
 `config.mjs`, `verify.mjs`; in `netlify/lib`: `config.mjs`. Upload them (or the whole folder) and redeploy.
+
+## Rebirth (Update 34)
+At level 100 players can Rebirth. Their rebirth count is saved in the leaderboard store, so it follows the
+account (or the browser, for guests) and the all-time leaderboard ranks by rebirths first, then XP.
+Rules enforced on the server: level 100 must have been reached, at most 10 rebirths, and at least
+20 minutes between rebirths.
+
+Files that changed: `index.html`, `admin.html`, and in `netlify/functions`: `leaderboard.mjs`, `verify.mjs`,
+`admin.mjs`. Upload them (or the whole folder) and redeploy. The game page must say version 34 or higher.

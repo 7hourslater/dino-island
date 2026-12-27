@@ -87,7 +87,7 @@ export default async (req) => {
     const i = top.findIndex((e) => e.id === a.uid);
     return json({ name: a.name, created: a.created, devices: a.devices.map(({ label, first, last }) => ({ label, first, last })),
       ent: { up: ent.up || {}, xpLeftHours: Math.max(0, (ent.xp - Date.now()) / H), vipLeftDays: Math.max(0, (ent.vip - Date.now()) / D), rev: ent.rev || 0 },
-      ban: ban ? { reason: ban.reason || "", at: ban.at } : null, lb: i < 0 ? null : { rank: i + 1, xp: top[i].xp, lv: top[i].lv } });
+      ban: ban ? { reason: ban.reason || "", at: ban.at } : null, lb: i < 0 ? null : { rank: i + 1, xp: top[i].xp, lv: top[i].lv, rb: top[i].rb || 0 } });
   }
   if (act === "ban" || act === "unban") {
     const a = await loadAcct(b.name);
@@ -118,7 +118,7 @@ export default async (req) => {
   }
 
   // ---------- leaderboard ----------
-  if (act === "lb_list") return json({ rows: (await lbList()).map((e, i) => ({ i, name: e.name, lv: e.lv, xp: e.xp })) });
+  if (act === "lb_list") return json({ rows: (await lbList()).map((e, i) => ({ i, name: e.name, lv: e.lv, xp: e.xp, rb: e.rb || 0 })) });
   if (act === "lb_remove" || act === "lb_rename") {
     const top = await lbList(), i = int(b.i, 0, 1e6), e = top[i];
     if (!e || e.name !== b.name) return json({ error: "That entry changed. Refresh the list." }, 409);

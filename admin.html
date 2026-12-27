@@ -85,7 +85,7 @@ VIEWS['Accounts']=async()=>{
     const f={};const num=(k,v,max,label)=>{f[k]=h('input',{type:'number',min:0,max,step:k==='xpHours'?'0.5':'1',value:v});return h('label',{},label,f[k])};
     const reason=h('input',{placeholder:'Reason (optional)',maxLength:200,value:a.ban?a.ban.reason:''});
     detail.append(h('div',{class:'card'},h('h3',{},'Account: ',a.name),
-      h('div',{class:'mut'},'Created ',fmt(a.created),a.lb?' · Leaderboard rank '+a.lb.rank+' (level '+a.lb.lv+', '+a.lb.xp+' XP)':' · Not on the leaderboard'),
+      h('div',{class:'mut'},'Created ',fmt(a.created),a.lb?' · Leaderboard rank '+a.lb.rank+' (level '+a.lb.lv+', '+a.lb.xp+' XP, '+a.lb.rb+' rebirths)':' · Not on the leaderboard'),
       h('div',{class:'mut'},'Devices: ',a.devices.map(d=>d.label+' ('+fmt(d.last)+')').join(' | ')||'none'),
       a.ban?h('p',{class:'badtxt'},'BANNED'+(a.ban.reason?': '+a.ban.reason:'')):'',
       h('div',{class:'row'},reason,a.ban?h('button',{on:{click:async()=>{if(need(await call('unban',{name:a.name}))){say('Unbanned '+a.name);open(name);search()}}}},'Unban')
@@ -101,8 +101,8 @@ VIEWS['Leaderboard']=async()=>{
   const r=await call('lb_list');if(!need(r))return h('div');const box=h('div');
   const act=async(a,d,okmsg)=>{if(need(await call(a,d))){say(okmsg);show('Leaderboard')}};
   const confirmBox=h('input',{placeholder:'Type RESET'});
-  box.append(h('div',{class:'card'},h('div',{class:'tbl'},r.j.rows.length?h('table',{},h('tr',{},...['#','Name','Level','Best XP',''].map(x=>h('th',{},x))),
-    ...r.j.rows.map(e=>h('tr',{},h('td',{},e.i+1),h('td',{},e.name),h('td',{},e.lv),h('td',{},e.xp),h('td',{},
+  box.append(h('div',{class:'card'},h('div',{class:'tbl'},r.j.rows.length?h('table',{},h('tr',{},...['#','Name','Rebirths','Level','Best XP',''].map(x=>h('th',{},x))),
+    ...r.j.rows.map(e=>h('tr',{},h('td',{},e.i+1),h('td',{},e.name),h('td',{},e.rb),h('td',{},e.lv),h('td',{},e.xp),h('td',{},
       h('button',{class:'sm gh',on:{click:()=>{const n=prompt('New name for '+e.name+' (blank = Player)','Player');if(n!==null)act('lb_rename',{i:e.i,name:e.name,newName:n},'Renamed')}}},'Rename'),' ',
       h('button',{class:'sm bad',on:{click:()=>{if(confirm('Remove '+e.name+' from the leaderboard?'))act('lb_remove',{i:e.i,name:e.name},'Removed')}}},'Remove'))))):'The leaderboard is empty.')),
     h('div',{class:'card'},h('h3',{},'Reset the whole leaderboard'),h('div',{class:'row'},confirmBox,h('button',{class:'bad',on:{click:()=>{if(confirm('Delete EVERY leaderboard entry? This cannot be undone.'))act('lb_reset',{confirm:confirmBox.value},'Leaderboard reset')}}},'Reset'))));
@@ -141,7 +141,7 @@ async function liveCheck(el){
   try{const r=await fetch('/api/verify?uid=admin-probe-0000');if(r.ok){const j=await r.json();lines.push(j.cfg?'✔ The game can read your settings (through /api/verify).':'✘ /api/verify works but does not include settings. Upload the newest netlify folder and redeploy.')}else lines.push('✘ /api/verify answered with error '+r.status+'. Upload the newest netlify folder and redeploy.')}catch(e){lines.push('✘ Could not reach /api/verify.')}
   try{const r=await fetch('/api/config');lines.push(r.ok?'✔ The backup route /api/config is deployed.':'ℹ The backup route /api/config answered '+r.status+' (not needed if the line above is ticked).')}catch(e){lines.push('ℹ The backup route /api/config could not be reached.')}
   try{const r=await fetch('/',{cache:'no-store'});const t=await r.text();const m=t.match(/name="game-version" content="(\d+)"/);
-    lines.push(m?(+m[1]>=33?'✔ The game page on your site is version '+m[1]+' (needs 33 or higher).':'✘ The game page on your site is version '+m[1]+'. Upload the newest index.html (needs 33 or higher).'):'✘ The game page on your site is out of date. Upload the newest index.html (needs version 33 or higher).')}
+    lines.push(m?(+m[1]>=34?'✔ The game page on your site is version '+m[1]+' (needs 34 or higher).':'✘ The game page on your site is version '+m[1]+'. Upload the newest index.html (needs 34 or higher).'):'✘ The game page on your site is out of date. Upload the newest index.html (needs version 34 or higher).')}
   catch(e){lines.push('✘ Could not read the game page.')}
   el.textContent='';for(const l of lines)el.append(h('div',{},l));
 }
